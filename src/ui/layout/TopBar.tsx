@@ -12,6 +12,7 @@ const paneTitles = {
   typing: 'Yazı antrenmanı',
   backups: 'Yedekler',
   definitions: 'Klavye tanımları',
+  firmware: 'Firmware',
   settings: 'Ayarlar',
 } as const;
 

@@ -12,6 +12,7 @@ import {KeymapPane} from '@/ui/panes/KeymapPane';
 import {LibraryPane} from '@/ui/panes/LibraryPane';
 import {LightingPane} from '@/ui/panes/LightingPane';
 import {MacrosPane} from '@/ui/panes/MacrosPane';
+import {FirmwarePane} from '@/ui/panes/FirmwarePane';
 import {SettingsPane} from '@/ui/panes/SettingsPane';
 import {TesterPane} from '@/ui/panes/TesterPane';
 import {TypingPane} from '@/ui/panes/TypingPane';
@@ -44,6 +45,7 @@ const Content = () => {
   if (pane === 'typing') return <TypingPane />;
   if (pane === 'backups') return <BackupsPane />;
   if (pane === 'definitions') return <DefinitionsPane />;
+  if (pane === 'firmware') return <FirmwarePane />;
   if (pane === 'settings') return <SettingsPane />;
   if (!session) return <WelcomeScreen />;
   if (session.status !== 'ready') return <SessionStateScreen session={session} />;

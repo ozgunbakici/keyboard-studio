@@ -3,6 +3,7 @@ import {
   BookMarked,
   Cloud,
   CloudAlert,
+  Cpu,
   FileJson,
   FlaskConical,
   GraduationCap,
@@ -72,6 +73,7 @@ const navItems: {pane: Pane; label: string; icon: ReactNode; needsKeyboard: bool
   {pane: 'typing', label: 'Yazı antrenmanı', icon: <GraduationCap size={17} />, needsKeyboard: false},
   {pane: 'backups', label: 'Yedekler', icon: <Archive size={17} />, needsKeyboard: false},
   {pane: 'definitions', label: 'Klavye tanımları', icon: <FileJson size={17} />, needsKeyboard: false},
+  {pane: 'firmware', label: 'Firmware', icon: <Cpu size={17} />, needsKeyboard: false},
   {pane: 'settings', label: 'Ayarlar', icon: <Settings size={17} />, needsKeyboard: false},
 ];
 

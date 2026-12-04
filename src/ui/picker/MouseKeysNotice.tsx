@@ -1,5 +1,6 @@
 import {Download, TriangleAlert} from 'lucide-react';
 import {mouseKeyFirmware, mouseKeysOff} from '@/keycodes/mouse-keys';
+import {setPane} from '@/state/actions';
 import {useStudio} from '@/state/store';
 
 const guideUrl = 'https://github.com/ozgunbakici/keyboard-studio/blob/main/firmware/README.md';
@@ -19,9 +20,16 @@ export const MouseKeysNotice = () => {
           {file ? ' Fare tuşları açık, VIA uyumlu bir firmware hazır; bir kez yüklemen yeterli.' : ' Çalışmaları için firmware’in fare tuşlarıyla yeniden derlenmesi gerekir.'}
         </span>
         {file && (
-          <span className="flex flex-wrap gap-3">
+          <span className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setPane('firmware')}
+              className="inline-flex h-7 items-center rounded-md bg-accent px-2.5 font-medium text-accent-fg hover:bg-accent-strong"
+            >
+              Firmware’i yükle
+            </button>
             <a href={`${import.meta.env.BASE_URL}firmware/${file}`} download className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
-              <Download size={14} /> Firmware’i indir
+              <Download size={14} /> Dosyayı indir
             </a>
             <a href={guideUrl} target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">
               Nasıl yüklenir?
