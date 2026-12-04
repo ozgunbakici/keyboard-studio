@@ -108,6 +108,11 @@ Kod yapısı:
 - **Faz 2 – Eylem kütüphanesi:** ✓ Kütüphane, Windows/macOS sürümleri, bağlanınca eşitleme, AutoHotkey ve Hammerspoon dosyaları. Sırada: makro kaydı, uygulama açık değilken de işletim sistemine göre çalışan katman seçeneği.
 - **Faz 3 – Yazı antrenmanı:** ✓ 10 parmak dersleri, Türkçe/İngilizce metinler, Python ve Java, hız testi, ısı haritası, istatistikler.
 - **Faz 4:** ✓ Cihazlar arası eşitleme (gizli GitHub deposu). Sırada: işletim sistemine göre katman, makro kaydı, klavye başına istatistik, custom firmware (OS algılama) denemeleri. Tuş başına RGB şimdilik rafta.
+- **Faz 5 – VIA ve Keychron Launcher’dan esinlenenler:** Atamadan sonra sonraki tuşa geçme anahtarı tuş haritası ekranında, tüm katmanlara tek bakış ve yazdırılabilir katman sayfası, adlı profiller. Sırada: tarayıcıdan firmware yükleme (WebUSB, önce WT60-H1).
+- **Sonra:**
+  - **Vial desteği:** Kombolar, tap dance, key override ve QMK ayarları klavyeyi yeniden derlemeden ayarlanır. Klavyede Vial firmware’i gerekir.
+  - **Keychron’a özel ayarlar:** Debounce, Snap Action (SOCD), kablosuz uyku süresi ve tuş başına RGB, elimizdeki iki Keychron klavye için. Keychron’un açık kaynak QMK çatalındaki komutlar incelenecek.
+  - **Manyetik (HE) klavyeler:** Wraith W75 ve W60, Gateron HE, Venom HE 60. Önce her birinin hangi protokolü konuştuğu araştırılacak (VIA, Vial ya da üreticiye özel). Basma derinliği ve Rapid Trigger ancak protokol açıksa eklenebilir.
 
 ## Lisans
 

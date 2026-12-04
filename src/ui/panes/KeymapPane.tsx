@@ -16,6 +16,7 @@ import {
   setPane,
   setSelection,
   undoChange,
+  updateSettings,
 } from '@/state/actions';
 import {useSelectedData, useStudio} from '@/state/store';
 import {confirm} from '@/ui/components/Dialog';
@@ -23,6 +24,7 @@ import {Badge, Button, IconButton, Select, Toggle, cx} from '@/ui/components/ui'
 import {actionKeyLabel, useBoundActions, useLabelContext} from '@/ui/hooks';
 import {KeyboardView} from '@/ui/keyboard/KeyboardView';
 import {KeycodePicker} from '@/ui/picker/KeycodePicker';
+import {ProfileMenu} from '@/ui/panes/ProfileMenu';
 
 const LayerTabs = ({layerCount, layer, keymap}: {layerCount: number; layer: number; keymap: number[][]}) => {
   const ctx = useLabelContext();
@@ -88,6 +90,7 @@ export const KeymapPane = () => {
   const selection = useStudio((s) => s.selection);
   const canUndo = useStudio((s) => s.undo.length > 0);
   const canRedo = useStudio((s) => s.redo.length > 0);
+  const advance = useStudio((s) => s.settings.advanceSelection);
   const ctx = useLabelContext();
   const {vpid, bound} = useBoundActions();
   const [copyTarget, setCopyTarget] = useState(1);
@@ -168,6 +171,7 @@ export const KeymapPane = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <LayerTabs layerCount={data.layerCount} layer={layer} keymap={data.keymap} />
         <div className="flex flex-wrap items-center gap-1">
+          <ProfileMenu />
           <IconButton label="Geri al (Ctrl+Z)" disabled={!canUndo} onClick={() => void undoChange()}>
             <Undo2 size={16} />
           </IconButton>
@@ -280,7 +284,7 @@ export const KeymapPane = () => {
                 <span className="font-semibold">{current.title}</span>
               )}
               <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-muted">{current.code}</code>
-              <div className="ml-auto flex gap-1.5">
+              <div className="flex gap-1.5">
                 {selectedAction && (
                   <Button
                     size="sm"
@@ -307,6 +311,13 @@ export const KeymapPane = () => {
               {encodersMapped ? ' Knob’un sol/sağ yarısı dönüş yönleridir.' : ''}
             </span>
           )}
+          <label
+            className="ml-auto flex shrink-0 cursor-pointer items-center gap-2 text-[12px] text-muted"
+            title="Bir tuşa atama yapınca seçim sıradaki tuşa geçer; bütün klavyeyi sırayla dizmek için."
+          >
+            <Toggle checked={advance} onChange={(advanceSelection) => void updateSettings({advanceSelection})} label="Sonraki tuşa geç" />
+            Sonraki tuşa geç
+          </label>
         </div>
       </div>
 
