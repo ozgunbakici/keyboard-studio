@@ -309,3 +309,78 @@ input[type='range'] {
 [data-bg='image'] main :is([class^='bg-'], [class*=' bg-'], input, textarea, select, svg) {
   text-shadow: none;
 }
+
+/* Printing (the layer overview sheet): plain black on white whatever the app theme is. */
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+@media print {
+  :root,
+  [data-theme],
+  [data-bg],
+  [data-keys] {
+    --bg: #fff !important;
+    --surface: #fff !important;
+    --surface-2: #fff !important;
+    --surface-3: #fff !important;
+    --border: #999 !important;
+    --border-strong: #666 !important;
+    --fg: #000 !important;
+    --muted: #333 !important;
+    --faint: #555 !important;
+    --main-tint: transparent !important;
+    --chrome: transparent !important;
+    --layer: #000 !important;
+    --macro: #000 !important;
+    --mod: #000 !important;
+    --action: #000 !important;
+    --key-alpha: #fff !important;
+    --key-mod: #e8e8e8 !important;
+    --key-accent: #d4d4d4 !important;
+    --key-edge: #222 !important;
+    --key-fg: #000 !important;
+    --key-top: transparent !important;
+    --key-alpha-fg: #000 !important;
+    --key-mod-fg: #000 !important;
+    --key-accent-fg: #000 !important;
+    --plate: #fff !important;
+    --plate-edge: #999 !important;
+    color-scheme: light !important;
+  }
+  html,
+  body,
+  #root,
+  #root > div,
+  main,
+  main > div {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body * {
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  /* App chrome, background photo and toasts do not print. */
+  aside,
+  main > header,
+  [data-testid='backdrop'],
+  [aria-live='polite'] {
+    display: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .layer-card {
+    break-inside: avoid;
+    opacity: 1 !important;
+    background: #fff !important;
+    border: 1px solid #666 !important;
+    border-radius: 4px !important;
+  }
+}
