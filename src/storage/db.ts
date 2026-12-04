@@ -19,6 +19,8 @@ export type StoredBackup = {
   label: string;
   createdAt: number;
   automatic: boolean;
+  /** A named keymap profile (label is its name); never automatic. */
+  profile?: true;
   data: BackupFile;
 };
 

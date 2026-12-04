@@ -1,3 +1,4 @@
+import {create} from 'zustand';
 import {packLayoutOptions, unpackLayoutOptions, vendorProductId} from '@/lib/bytes';
 import {encoderCount, layoutChoiceCounts, visibleKeys} from '@/definitions/geometry';
 import {menuCommands, resolveMenus, type MenuCommand} from '@/definitions/menus';
@@ -32,6 +33,7 @@ import {decodeMacros, encodeMacros, type Macro} from '@/via/macro-bytes';
 import {isViaInterface, ViaChannel, WebHidTransport, type HidTransport} from '@/via/transport';
 import {loadCustomBackground} from './appearance';
 import {createBackup, planRestore, type BackupFile, type ViaSaveFile} from './backup';
+import {freshCreatedAt, normalizeProfileName, profileNameError, replacedProfiles, sameProfileName} from './profiles';
 import {
   defaultSettings,
   getState,
@@ -112,6 +114,7 @@ export const initApp = async () => {
   await refreshAutoSettings();
   void loadLibrary();
   void loadCustomBackground();
+  void loadLastProfiles();
   onCloudApplied((applied) => {
     // Actions placed on another computer reach the keyboards plugged in here.
     if (applied.library && getState().settings.autoSync) void syncAllKeyboards({announce: false});
@@ -938,7 +941,10 @@ const autoBackup = async (id: string) => {
   }
 };
 
-export const restoreBackup = async (file: BackupFile | ViaSaveFile) => {
+export const restoreBackup = async (
+  file: BackupFile | ViaSaveFile,
+  {label = 'Geri yüklemeden önce', successText = 'Yedek geri yüklendi.'}: {label?: string; successText?: string} = {},
+) => {
   const {selectedId} = getState();
   const ready = requireReady(selectedId);
   const session = selectedId ? getState().sessions[selectedId] : undefined;
@@ -957,7 +963,7 @@ export const restoreBackup = async (file: BackupFile | ViaSaveFile) => {
     protocol,
     macroCount: data.macroCount,
   });
-  await saveBackup(selectedId, 'Geri yüklemeden önce', true);
+  await saveBackup(selectedId, label, true);
   try {
     const keymap = data.keymap.map((keys, l) => plan.keymap[l] ?? keys);
     await controller.api.writeKeymap(keymap, data.matrix, protocol);
@@ -990,12 +996,121 @@ export const restoreBackup = async (file: BackupFile | ViaSaveFile) => {
     }
     setState({undo: [], redo: []});
     plan.warnings.slice(0, 3).forEach((w) => toast(w, 'info', 8000));
-    toast('Yedek geri yüklendi.', 'success');
+    toast(successText, 'success');
     return true;
   } catch (error) {
     toast(`Geri yükleme yarıda kaldı: ${errorText(error)}`, 'error', 8000);
     return false;
   }
+};
+
+// ---------------------------------------------------------------------------
+// Profiles: named layouts per keyboard, kept as marked manual backups.
+
+const LAST_PROFILES_KEY = 'lastProfiles';
+
+/** The profile last saved or applied on each keyboard (by vendor/product id); stays on this device. */
+export const useLastProfiles = create<Record<number, string>>(() => ({}));
+
+const loadLastProfiles = async () => useLastProfiles.setState(await getSetting<Record<number, string>>(LAST_PROFILES_KEY, {}));
+
+const rememberProfile = (vendorProductId: number, name: string) => {
+  useLastProfiles.setState({[vendorProductId]: name});
+  void setSetting(LAST_PROFILES_KEY, useLastProfiles.getState());
+};
+
+/**
+ * Adds a profile record, deleting the profiles of the same name and the given
+ * record. A synced backup can't change in place, so a change is always a new record.
+ */
+const putProfile = async (vendorProductId: number, deviceName: string, rawName: string, data: BackupFile, replacing?: number) => {
+  const error = profileNameError(rawName);
+  if (error) {
+    toast(error, 'error');
+    return null;
+  }
+  const name = normalizeProfileName(rawName);
+  try {
+    return await db.transaction('rw', db.backups, async () => {
+      const existing = await db.backups.where('vendorProductId').equals(vendorProductId).toArray();
+      const gone = [...replacedProfiles(existing, vendorProductId, name), ...existing.filter((b) => replacing !== undefined && b.id === replacing)];
+      const id = await db.backups.add({
+        vendorProductId,
+        deviceName,
+        label: name,
+        createdAt: freshCreatedAt(existing, vendorProductId, Date.now(), Math.max(0, ...gone.map((b) => b.createdAt))),
+        automatic: false,
+        profile: true,
+        data,
+      });
+      await db.backups.bulkDelete(gone.map((b) => b.id!));
+      return {id, name, replaced: gone.some((b) => b.id !== replacing)};
+    });
+  } catch {
+    toast('Profil kaydedilemedi.', 'error');
+    return null;
+  }
+};
+
+/** Saves the keyboard's current state as a profile, replacing one of the same name. */
+export const saveProfile = async (sessionId: string, name: string) => {
+  const file = snapshot(sessionId);
+  const session = getState().sessions[sessionId];
+  if (!file || !session) return null;
+  const saved = await putProfile(session.vendorProductId, file.keyboard.name, name, file);
+  if (!saved) return null;
+  rememberProfile(session.vendorProductId, saved.name);
+  toast(saved.replaced ? `“${saved.name}” profili güncellendi.` : `“${saved.name}” profili kaydedildi.`, 'success');
+  return saved.id;
+};
+
+/** Makes a profile from a stored backup (the backup itself stays). */
+export const profileFromBackup = async (backupId: number, name: string) => {
+  const backup = await db.backups.get(backupId).catch(() => undefined);
+  if (!backup) return null;
+  const saved = await putProfile(backup.vendorProductId, backup.deviceName, name, backup.data);
+  if (saved) toast(`“${saved.name}” profili oluşturuldu.`, 'success');
+  return saved?.id ?? null;
+};
+
+export const renameProfile = async (backupId: number, name: string) => {
+  const profile = await db.backups.get(backupId).catch(() => undefined);
+  if (!profile?.profile) return null;
+  if (normalizeProfileName(name) === profile.label) return backupId;
+  const saved = await putProfile(profile.vendorProductId, profile.deviceName, name, profile.data, backupId);
+  if (!saved) return null;
+  const last = useLastProfiles.getState()[profile.vendorProductId];
+  if (last !== undefined && sameProfileName(last, profile.label)) rememberProfile(profile.vendorProductId, saved.name);
+  toast(`Profilin yeni adı “${saved.name}”.`, 'success');
+  return saved.id;
+};
+
+export const deleteProfile = async (backupId: number) => {
+  try {
+    const profile = await db.backups.get(backupId);
+    if (!profile?.profile) return false;
+    await db.backups.delete(backupId);
+    toast(`“${profile.label}” profili silindi.`, 'info');
+    return true;
+  } catch {
+    toast('Profil silinemedi.', 'error');
+    return false;
+  }
+};
+
+/** Writes a profile to the selected keyboard; its current state is backed up first. */
+export const applyProfile = async (backupId: number) => {
+  const profile = await db.backups.get(backupId).catch(() => undefined);
+  if (!profile?.profile) {
+    toast('Profil bulunamadı.', 'error');
+    return false;
+  }
+  const ok = await restoreBackup(profile.data, {
+    label: `“${profile.label}” profiline geçmeden önce`,
+    successText: `“${profile.label}” profili yüklendi.`,
+  });
+  if (ok) rememberProfile(profile.vendorProductId, profile.label);
+  return ok;
 };
 
 /** For a v2/v3 version string of the session. */
