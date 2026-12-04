@@ -30,7 +30,7 @@ export const useProfiles = (vendorProductId: number | undefined): StoredBackup[]
 export const confirmApplyProfile = async (profile: StoredBackup, revert = false) => {
   const ok = await confirm({
     title: revert ? `“${profile.label}” profiline dönülsün mü?` : `“${profile.label}” profiline geçilsin mi?`,
-    body: `Tuş haritası, knob, makrolar, dizilim ve ışık ayarları bu profildeki hâline döner. Klavyenin şu anki hâli önce otomatik yedeklenir.`,
+    body: `Tuş haritası, knob, makrolar, dizilim ve ışık ayarları bu profildeki hâline döner. Şu anki hâl bir profile kayıtlı değilse önce otomatik yedeklenir.`,
     confirmLabel: revert ? 'Profile dön' : 'Profile geç',
   });
   return ok && applyProfile(profile.id!);

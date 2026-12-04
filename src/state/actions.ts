@@ -33,7 +33,7 @@ import {decodeMacros, encodeMacros, type Macro} from '@/via/macro-bytes';
 import {isViaInterface, ViaChannel, WebHidTransport, type HidTransport} from '@/via/transport';
 import {loadCustomBackground} from './appearance';
 import {createBackup, planRestore, type BackupFile, type ViaSaveFile} from './backup';
-import {freshCreatedAt, normalizeProfileName, profileNameError, replacedProfiles, sameProfileName} from './profiles';
+import {freshCreatedAt, matchesCurrent, normalizeProfileName, profileNameError, profilesFor, replacedProfiles, sameProfileName} from './profiles';
 import {
   defaultSettings,
   getState,
@@ -943,7 +943,11 @@ const autoBackup = async (id: string) => {
 
 export const restoreBackup = async (
   file: BackupFile | ViaSaveFile,
-  {label = 'Geri yüklemeden önce', successText = 'Yedek geri yüklendi.'}: {label?: string; successText?: string} = {},
+  {
+    label = 'Geri yüklemeden önce',
+    successText = 'Yedek geri yüklendi.',
+    backup = true,
+  }: {label?: string; successText?: string; backup?: boolean} = {},
 ) => {
   const {selectedId} = getState();
   const ready = requireReady(selectedId);
@@ -963,7 +967,7 @@ export const restoreBackup = async (
     protocol,
     macroCount: data.macroCount,
   });
-  await saveBackup(selectedId, label, true);
+  if (backup) await saveBackup(selectedId, label, true);
   try {
     const keymap = data.keymap.map((keys, l) => plan.keymap[l] ?? keys);
     await controller.api.writeKeymap(keymap, data.matrix, protocol);
@@ -1105,7 +1109,13 @@ export const applyProfile = async (backupId: number) => {
     toast('Profil bulunamadı.', 'error');
     return false;
   }
+  // Switching between profiles loses nothing, so it needn't push older automatic backups out.
+  const {selectedId} = getState();
+  const current = selectedId ? snapshot(selectedId) : null;
+  const saved = current ? profilesFor(await db.backups.toArray().catch(() => []), profile.vendorProductId) : [];
+  const unsaved = !current || !saved.some((p) => matchesCurrent(p.data, current));
   const ok = await restoreBackup(profile.data, {
+    backup: unsaved,
     label: `“${profile.label}” profiline geçmeden önce`,
     successText: `“${profile.label}” profili yüklendi.`,
   });
