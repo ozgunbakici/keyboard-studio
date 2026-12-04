@@ -20,7 +20,19 @@ Firmware yüklemek klavyedeki tuş haritasını ve makroları sıfırlar. Önce 
 1. Klavye Stüdyo’yu aç, WT60-H1’i bağla.
 2. **Yedekler → Şimdi yedekle.** Yedek tuş adlarıyla tutulur; yeni firmware’e sorunsuz geri yüklenir.
 
-## Yükleme (QMK Toolbox)
+## Yükleme (tarayıcıdan, önerilen)
+
+Klavye Stüdyo’nun **Firmware** bölümü (https://ozgunbakici.github.io/keyboard-studio/) firmware’i doğrudan tarayıcıdan yükler; QMK Toolbox gerekmez. Chrome, Edge ya da Opera gerekir (WebUSB; Safari, Firefox ve telefonlar desteklemez).
+
+1. Firmware bölümünde **"WT60-H1 VIA, fare tuşları açık"**ı seç.
+2. Bağlı klavyenin yedeğini al (aynı sayfada **Yedek al**).
+3. Klavyeyi yükleme moduna al: Esc basılıyken kabloyu tak ya da RESET’e bas.
+4. **Yükleyiciye bağlan** → tarayıcının listesinden **ATm32U4DFU** (ya da ATmega32U4) aygıtını seç.
+5. **Firmware’i yükle**: uygulama çip imzasını ve dosya boyutunu kontrol eder, siler, yazar, geri okuyup doğrular ve klavyeyi başlatır.
+
+**Windows:** İlk seferde yükleme modundaki klavyeye WinUSB sürücüsü gerekir: Zadig (https://zadig.akeo.ie) → Options → List All Devices → "ATm32U4DFU" → WinUSB → Install/Replace Driver. QMK Toolbox daha sonra aygıtı görmezse onun **Tools → Install Drivers** seçeneği sürücüyü geri kurar. **Linux:** 03eb:2ff4 için udev kuralı (ör. `SUBSYSTEMS=="usb", ATTRS{idVendor}=="03eb", ATTRS{idProduct}=="2ff4", TAG+="uaccess"`). **macOS:** ek bir şey gerekmez.
+
+## Yükleme (QMK Toolbox ile)
 
 1. [QMK Toolbox](https://github.com/qmk/qmk_toolbox/releases)’ı indir ve kur. Windows’ta ilk açılışta sürücü kurmayı kabul et; sormazsa **Tools → Install Drivers**.
 2. QMK Toolbox’ta **Open** ile `wilba_tech_wt60_h1_via_mousekey.hex` dosyasını seç. MCU **atmega32u4** olmalı.

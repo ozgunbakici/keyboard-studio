@@ -110,7 +110,7 @@ export const FirmwarePane = () => {
       await dfu?.close().catch(() => undefined);
       const version = await device.bootloaderVersion();
       setDfu(device);
-      setDfuInfo(`${device.productName} · yükleyici sürümü ${(version >> 8) & 0xff}.${version & 0xff}`);
+      setDfuInfo(`${device.productName} · yükleyici sürümü 0x${version.toString(16).padStart(2, '0')}`);
     } catch (error) {
       setDfu(null);
       setDfuInfo(null);
@@ -266,8 +266,8 @@ export const FirmwarePane = () => {
             <span className="flex items-start gap-2">
               <TriangleAlert size={15} className="mt-0.5 shrink-0 text-macro" />
               <span>
-                Seçtiğin firmware <b>{builtin.keyboard}</b> için; bağlı klavye <b>{data?.name ?? session?.productName}</b>. Yanlış firmware yüklemek klavyeyi
-                çalışmaz hâle getirebilir.
+                Seçtiğin firmware <b>{builtin.keyboard}</b> için; bağlı klavye <b>{data?.name ?? session?.productName}</b>. Yanlış firmware yüklenen klavyenin
+                tuşları çalışmaz; yükleyici bozulmadığı için doğru firmware’i yükleyerek düzeltilir.
               </span>
             </span>
           </Alert>
@@ -291,7 +291,7 @@ export const FirmwarePane = () => {
           <div className="mt-2 flex flex-col gap-2">
             <p>
               <b>Windows:</b> ilk seferde “ATmega32U4 DFU” aygıtına WinUSB sürücüsü gerekir. <b>Zadig</b> ile kur (zadig.akeo.ie): Options → List All Devices,
-              listeden ATmega32U4’ü seç, sürücü olarak WinUSB’yi seçip Install/Replace Driver’a bas. QMK Toolbox bundan sonra da çalışmaya devam eder.
+              listeden ATmega32U4’ü seç, sürücü olarak WinUSB’yi seçip Install/Replace Driver’a bas. QMK Toolbox daha sonra aygıtı görmezse onun Tools → Install Drivers seçeneği sürücüyü geri kurar.
             </p>
             <p>
               <b>Linux:</b> aygıta erişim için 03eb:2ff4 için bir udev kuralı gerekir, örn.{' '}
