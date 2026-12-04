@@ -17,6 +17,7 @@ export const LayerOverview = ({onEdit}: {onEdit: () => void}) => {
   if (!data) return null;
   const trns = ctx.codec.value('KC_TRNS') ?? 1;
   const encodersMapped = data.encoderCount > 0;
+  const emptyLayers = Array.from({length: data.layerCount}, (_, l) => l).filter((l) => data.keymap[l]?.every((code) => code === trns || code === 0) ?? true);
   const edit = (layer: number) => {
     setLayer(layer);
     onEdit();
@@ -26,18 +27,21 @@ export const LayerOverview = ({onEdit}: {onEdit: () => void}) => {
     <div id="layer-sheet" className="flex flex-col gap-4">
       <header className="hidden items-baseline justify-between border-b border-black pb-2 print:flex">
         <h1 className="text-lg font-bold">{data.name}</h1>
-        <p className="text-[12px]">{new Date().toLocaleDateString('tr-TR')} · Klavye Stüdyo</p>
+        <p className="text-[12px]">
+          {emptyLayers.length > 0 && `Katman ${emptyLayers.join(', ')} boş (geçirgen) · `}
+          {new Date().toLocaleDateString('tr-TR')} · Klavye Stüdyo
+        </p>
       </header>
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 print:grid-cols-2 print:gap-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 print:block">
         {Array.from({length: data.layerCount}, (_, layer) => {
-          const empty = data.keymap[layer]?.every((code) => code === trns || code === 0) ?? true;
+          const empty = emptyLayers.includes(layer);
           return (
             <article
               key={layer}
               data-testid="layer-card"
               data-layer={layer}
               onClick={() => edit(layer)}
-              className={cx('layer-card cursor-pointer rounded-xl border border-border bg-surface p-3 transition-colors hover:border-border-strong', empty && 'opacity-60')}
+              className={cx('layer-card cursor-pointer rounded-xl border border-border bg-surface p-3 transition-colors hover:border-border-strong print:mb-2 print:p-2', empty && 'opacity-60 print:hidden')}
             >
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold">
@@ -62,7 +66,7 @@ export const LayerOverview = ({onEdit}: {onEdit: () => void}) => {
                 keys={keys}
                 labelFor={(key) => labelFor(layer, key)}
                 encoderLabelsFor={encodersMapped ? (key) => encoderLabelsFor(layer, key) : undefined}
-                className={cx('mx-auto w-full select-none', empty ? 'max-h-[16vh]' : 'max-h-[34vh]', 'print:max-h-none')}
+                className={cx('mx-auto w-full select-none', empty ? 'max-h-[16vh]' : 'max-h-[34vh]', 'print:max-h-[60mm]')}
                 ariaLabel={`${data.name}, katman ${layer}`}
               />
             </article>
