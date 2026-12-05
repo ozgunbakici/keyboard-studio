@@ -209,6 +209,17 @@ describe('KeychronClient hall-effect profiles', () => {
     expect(await client.readProfile(0, info, MATRIX)).toEqual(profile);
   });
 
+  it('writes nothing back when a stored key value could not be sent unchanged', async () => {
+    const {client, firmware} = await openK2He();
+    const info = await client.getProfilesInfo();
+    const profile = await client.readProfile(0, info, MATRIX);
+    // A 6-bit field can hold 50, which the encoder would clamp to 39 and so alter.
+    const odd = {...profile, keys: profile.keys.map((row, r) => row.map((k, c) => (r === 1 && c === 1 ? {...k, actuation: 50} : k)))};
+    const before = firmware.log.length;
+    await expect(client.reapplyKeys(odd)).rejects.toBeInstanceOf(KeychronError);
+    expect(firmware.log.length).toBe(before);
+  });
+
   it('selects profiles and renames them', async () => {
     const {client, firmware} = await openK2He();
     await client.selectProfile(1);

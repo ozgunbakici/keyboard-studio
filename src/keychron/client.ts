@@ -42,7 +42,10 @@ import {
   encodeWirelessLpmSet,
   FeatureFlag,
   groupKeysBySettings,
+  HE_ACTUATION_MAX,
   HE_RAW_CHUNK,
+  HE_SENSITIVITY_MIN,
+  HeMode,
   heProfileLayout,
   isForbiddenRequest,
   KeychronError,
@@ -253,7 +256,15 @@ export class KeychronClient {
    */
   async reapplyKeys(profile: HeProfile): Promise<void> {
     const rows = profile.keys.length;
-    for (const group of groupKeysBySettings(profile)) await this.setKeyTravel(profile.index, group.settings, group.keys, rows);
+    const groups = groupKeysBySettings(profile);
+    // Writing back must not change anything: if a stored value is outside what we can send unchanged
+    // (encoding would clamp it), write nothing and let a replug apply the global change.
+    const exact = (s: HeTravelSettings) =>
+      s.mode >= HeMode.Global && s.mode <= HeMode.Rapid && [s.actuation, s.sensitivity, s.releaseSensitivity].every((v) => v === 0 || (v >= HE_SENSITIVITY_MIN && v <= HE_ACTUATION_MAX));
+    if (!groups.every((g) => exact(g.settings))) {
+      throw new KeychronError('Genel ayar kaydedildi ama klavyedeki bazı tuş değerleri beklenmedik olduğu için hemen uygulanmadı; klavyeyi çıkarıp takınca etkili olur.', 'unsupported');
+    }
+    for (const group of groups) await this.setKeyTravel(profile.index, group.settings, group.keys, rows);
   }
 
   async setProfileName(index: number, name: string): Promise<void> {
