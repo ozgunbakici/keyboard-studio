@@ -1,7 +1,8 @@
 import type {KeycodeCodec} from '@/keycodes/codec';
 import type {HostLayout} from '@/keycodes/host-layouts';
 import {compileMacro, compileText} from '@/macros/host-text';
-import {encodeMacro, type Macro} from '@/via/macro-bytes';
+import {macroByteSize} from '@/macros/size';
+import type {Macro} from '@/via/macro-bytes';
 import {variantFor, type LibraryAction, type OsId} from './types';
 
 /**
@@ -17,11 +18,17 @@ export type Delivery =
   | {mode: 'trigger'; reason: string; summary: string}
   | {mode: 'unavailable'; summary: string};
 
-export type DeliveryContext = {codec: KeycodeCodec; host: HostLayout; protocol: number};
+export type DeliveryContext = {
+  codec: KeycodeCodec;
+  host: HostLayout;
+  protocol: number;
+  /** Set on Vial boards: macro sizes then follow Vial's encoding. */
+  vialProtocol?: number;
+};
 
-const byteSize = (macro: Macro, protocol: number) => {
+const byteSize = (macro: Macro, protocol: number, vialProtocol?: number) => {
   try {
-    return encodeMacro(macro, protocol).length + 1;
+    return macroByteSize(macro, protocol, vialProtocol);
   } catch {
     return Number.NaN;
   }
@@ -48,7 +55,7 @@ export const resolveDelivery = (action: LibraryAction, os: OsId, ctx: DeliveryCo
           summary: `Yardımcı program yazar (${unsupported.join(' ')} klavyeden yazılamıyor)`,
         };
       }
-      const bytes = byteSize(macro, ctx.protocol);
+      const bytes = byteSize(macro, ctx.protocol, ctx.vialProtocol);
       return {mode: 'macro', macro, bytes, summary: `Klavye yazar (${bytes} bayt makro)`};
     }
     case 'sequence': {
@@ -56,7 +63,7 @@ export const resolveDelivery = (action: LibraryAction, os: OsId, ctx: DeliveryCo
       if (!steps.length) return {mode: 'unavailable', summary: 'Adım yok'};
       const {macro, unsupported} = compileMacro(steps, ctx.host);
       if (unsupported.length) return {mode: 'unavailable', summary: `${ctx.host.short} düzeni şunları yazamıyor: ${unsupported.join(' ')}`};
-      const bytes = byteSize(macro, ctx.protocol);
+      const bytes = byteSize(macro, ctx.protocol, ctx.vialProtocol);
       if (Number.isNaN(bytes)) return {mode: 'unavailable', summary: 'Bu firmware bu adımları desteklemiyor (ör. bekleme)'};
       return {mode: 'macro', macro, bytes, summary: `Klavye çalıştırır (${bytes} bayt makro)`};
     }

@@ -15,6 +15,7 @@ const paneTitles = {
   firmware: 'Firmware',
   settings: 'Ayarlar',
   keychron: 'Keychron',
+  vial: 'Vial',
   magnetic: 'Manyetik klavye',
 } as const;
 

@@ -15,6 +15,7 @@ import {
   Settings,
   Sparkles,
   Usb,
+  Wrench,
   Zap,
 } from 'lucide-react';
 import {useMemo, type ReactNode} from 'react';
@@ -68,12 +69,13 @@ const statusText: Record<SessionInfo['status'], string> = {
   disconnected: 'Bağlı değil',
 };
 
-const navItems: {pane: Pane; label: string; icon: ReactNode; needsKeyboard: boolean; needsKeychron?: boolean}[] = [
+const navItems: {pane: Pane; label: string; icon: ReactNode; needsKeyboard: boolean; needsKeychron?: boolean; needsVial?: boolean}[] = [
   {pane: 'keymap', label: 'Tuş haritası', icon: <Keyboard size={17} />, needsKeyboard: true},
   {pane: 'library', label: 'Eylemler', icon: <BookMarked size={17} />, needsKeyboard: false},
   {pane: 'macros', label: 'Makrolar', icon: <Zap size={17} />, needsKeyboard: true},
   {pane: 'lighting', label: 'Işık ve ayarlar', icon: <Lightbulb size={17} />, needsKeyboard: true},
   {pane: 'keychron', label: 'Keychron', icon: <Magnet size={17} />, needsKeyboard: true, needsKeychron: true},
+  {pane: 'vial', label: 'Vial', icon: <Wrench size={17} />, needsKeyboard: true, needsVial: true},
   {pane: 'magnetic', label: 'Manyetik klavye', icon: <Gauge size={17} />, needsKeyboard: false},
   {pane: 'tester', label: 'Tuş testi', icon: <FlaskConical size={17} />, needsKeyboard: true},
   {pane: 'typing', label: 'Yazı antrenmanı', icon: <GraduationCap size={17} />, needsKeyboard: false},
@@ -179,7 +181,7 @@ export const Sidebar = () => {
 
         <nav className="mt-4 flex flex-col gap-0.5 px-3" aria-label="Bölümler">
           <div className="mb-1.5 px-1 text-[11px] font-semibold tracking-wide text-faint uppercase">Bölümler</div>
-          {navItems.filter((item) => !item.needsKeychron || (selectedId && data[selectedId]?.keychron)).map((item) => {
+          {navItems.filter((item) => (!item.needsKeychron || (selectedId && data[selectedId]?.keychron)) && (!item.needsVial || (selectedId && data[selectedId]?.vial))).map((item) => {
             const disabled = item.needsKeyboard && !ready;
             return (
               <button

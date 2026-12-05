@@ -17,6 +17,7 @@ const LightingPane = lazy(() => import('@/ui/panes/LightingPane').then((m) => ({
 const MagneticPane = lazy(() => import('@/ui/panes/MagneticPane').then((m) => ({default: m.MagneticPane})));
 const MacrosPane = lazy(() => import('@/ui/panes/MacrosPane').then((m) => ({default: m.MacrosPane})));
 const SettingsPane = lazy(() => import('@/ui/panes/SettingsPane').then((m) => ({default: m.SettingsPane})));
+const VialPane = lazy(() => import('@/ui/panes/VialPane').then((m) => ({default: m.VialPane})));
 const TesterPane = lazy(() => import('@/ui/panes/TesterPane').then((m) => ({default: m.TesterPane})));
 const TypingPane = lazy(() => import('@/ui/panes/TypingPane').then((m) => ({default: m.TypingPane})));
 
@@ -25,6 +26,7 @@ const keyboardPanes = {
   macros: MacrosPane,
   lighting: LightingPane,
   keychron: KeychronPane,
+  vial: VialPane,
   tester: TesterPane,
 };
 

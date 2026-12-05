@@ -1,4 +1,5 @@
-import {encodeMacro, encodeMacros, type Macro} from '@/via/macro-bytes';
+import {encodeMacroBytes, macrosByteSize} from '@/macros/size';
+import type {Macro} from '@/via/macro-bytes';
 import {resolveDelivery, type DeliveryContext} from './delivery';
 import type {KeyBinding, LibraryAction, OsId, SlotUse} from './types';
 
@@ -32,10 +33,10 @@ export type SyncPlan = {
   warnings: string[];
 };
 
-const sameBytes = (a: Macro, b: Macro, protocol: number) => {
+const sameBytes = (a: Macro, b: Macro, protocol: number, vialProtocol?: number) => {
   try {
-    const x = encodeMacro(a, protocol);
-    const y = encodeMacro(b, protocol);
+    const x = encodeMacroBytes(a, protocol, vialProtocol);
+    const y = encodeMacroBytes(b, protocol, vialProtocol);
     return x.length === y.length && x.every((v, i) => v === y[i]);
   } catch {
     return false;
@@ -93,7 +94,7 @@ export const planSync = (input: SyncInput): SyncPlan => {
           break;
         }
         nextSlots.set(action.id, slot);
-        if (!sameBytes(macros[slot] ?? [], delivery.macro, ctx.protocol)) macros[slot] = delivery.macro;
+        if (!sameBytes(macros[slot] ?? [], delivery.macro, ctx.protocol, ctx.vialProtocol)) macros[slot] = delivery.macro;
         const keycode = ctx.codec.parse(`MACRO(${slot})`);
         if (keycode !== null) desiredKeys.push({binding, keycode, viaMacroSlot: slot});
         break;
@@ -109,11 +110,11 @@ export const planSync = (input: SyncInput): SyncPlan => {
     if (!nextSlots.has(actionId) && [...nextSlots.values()].every((s) => s !== slot)) macros[slot] = [];
   }
 
-  let macrosChanged = macros.some((m, i) => !sameBytes(m, keyboard.macros[i] ?? [], ctx.protocol));
+  let macrosChanged = macros.some((m, i) => !sameBytes(m, keyboard.macros[i] ?? [], ctx.protocol, ctx.vialProtocol));
   if (macrosChanged) {
     let size = Number.POSITIVE_INFINITY;
     try {
-      size = encodeMacros(macros, ctx.protocol).length;
+      size = macrosByteSize(macros, ctx.protocol, ctx.vialProtocol);
     } catch {
       // Leave size infinite: treated as not fitting.
     }
@@ -123,7 +124,7 @@ export const planSync = (input: SyncInput): SyncPlan => {
       // Do not point keys at macros that could not be written.
       for (let i = desiredKeys.length - 1; i >= 0; i--) {
         const slot = desiredKeys[i].viaMacroSlot;
-        if (slot !== undefined && !sameBytes(macros[slot], keyboard.macros[slot] ?? [], ctx.protocol)) desiredKeys.splice(i, 1);
+        if (slot !== undefined && !sameBytes(macros[slot], keyboard.macros[slot] ?? [], ctx.protocol, ctx.vialProtocol)) desiredKeys.splice(i, 1);
       }
       nextSlots.clear();
       owned.forEach((slot, actionId) => nextSlots.set(actionId, slot));

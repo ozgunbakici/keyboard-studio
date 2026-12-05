@@ -1,5 +1,6 @@
 import type {KeycodeCodec} from '@/keycodes/codec';
 import {decodeMacros, type Macro} from '@/via/macro-bytes';
+import {decodeVialMacros} from '@/vial/macros';
 import {expressionToMacro, macroToExpression} from '@/via/macro-expression';
 
 /** Full snapshot of a keyboard's configurable state. */
@@ -9,6 +10,8 @@ export type BackupFile = {
   createdAt: string;
   keyboard: {name: string; vendorId: number; productId: number; vendorProductId: number};
   protocol: number;
+  /** Vial protocol of the board; set on Vial boards, whose macro bytes use Vial's format. Older backups lack it (VIA macros). */
+  vialProtocol?: number;
   matrix: {rows: number; cols: number};
   /** Keycode names: portable between firmware/protocol versions. */
   layers: string[][];
@@ -45,6 +48,8 @@ export type SnapshotInput = {
   productId: number;
   vendorProductId: number;
   protocol: number;
+  /** Vial protocol when the board is a Vial board (macro bytes then use Vial's format). */
+  vialProtocol?: number;
   matrix: {rows: number; cols: number};
   keymap: number[][];
   encoders: [number, number][][];
@@ -57,7 +62,12 @@ export type SnapshotInput = {
 };
 
 export const createBackup = (input: SnapshotInput, codec: KeycodeCodec): BackupFile => {
-  const macros = input.macroCount > 0 ? decodeMacros(input.macroBytes, input.macroCount, input.protocol) : [];
+  const macros =
+    input.macroCount > 0
+      ? input.vialProtocol !== undefined
+        ? decodeVialMacros(input.macroBytes, input.macroCount, input.vialProtocol)
+        : decodeMacros(input.macroBytes, input.macroCount, input.protocol)
+      : [];
   return {
     format: 'klavye-studio-backup',
     version: 1,
@@ -69,6 +79,7 @@ export const createBackup = (input: SnapshotInput, codec: KeycodeCodec): BackupF
       vendorProductId: input.vendorProductId,
     },
     protocol: input.protocol,
+    vialProtocol: input.vialProtocol,
     matrix: input.matrix,
     layers: input.keymap.map((layer) => layer.map((value) => codec.format(value))),
     rawLayers: input.keymap.map((layer) => [...layer]),

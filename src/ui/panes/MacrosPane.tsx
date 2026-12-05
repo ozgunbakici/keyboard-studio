@@ -9,7 +9,8 @@ import {useSelectedData, useSelectedSession, useStudio} from '@/state/store';
 import {confirm} from '@/ui/components/Dialog';
 import {Badge, Button, EmptyState, cx} from '@/ui/components/ui';
 import {useLabelContext, useSlotOwners} from '@/ui/hooks';
-import {encodeMacro, type Macro} from '@/via/macro-bytes';
+import {macroByteSize} from '@/macros/size';
+import type {Macro} from '@/via/macro-bytes';
 import {hostLayouts} from '@/keycodes/host-layouts';
 
 export const MacrosPane = () => {
@@ -44,7 +45,7 @@ export const MacrosPane = () => {
 
   const sizes = compiled.map((c) => {
     try {
-      return encodeMacro(c.macro, protocol).length + 1;
+      return macroByteSize(c.macro, protocol, data?.vial?.protocol);
     } catch {
       return Number.NaN;
     }

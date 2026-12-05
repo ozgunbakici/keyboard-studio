@@ -793,10 +793,12 @@ export const deliveryContext = (id: string | null, os: OsId = currentOs()): Deli
   const here = currentOs();
   const {hostLayout} = getState().settings;
   const host = os === here ? hostLayouts[hostLayout] : os === 'mac' ? hostLayouts['us-mac-iso'] : hostLayouts.us;
-  return {codec, host, protocol};
+  return {codec, host, protocol, vialProtocol: id ? getState().data[id]?.vial?.protocol : undefined};
 };
 
 const syncing = new Set<string>();
+/** Vial boards already told that macro sync needs unlocking. */
+const lockedSyncNotified = new Set<string>();
 
 /**
  * Rewrites every library-bound key and managed macro of a keyboard for the
@@ -839,6 +841,15 @@ export const syncKeyboard = async (id: string, {announce = true} = {}) => {
         macroBufferSize: data.macroBufferSize,
       },
     });
+    if (plan.macros && data.vial && !data.vial.unlocked) {
+      // Locked Vial boards ignore macro writes; say so once instead of failing on every sync.
+      if (!lockedSyncNotified.has(id)) {
+        lockedSyncNotified.add(id);
+        toast('Kütüphane eylemlerinin makroları yazılamadı: Vial klavyesi kilitli. Vial bölümünden kilidi aç, sonra eylemleri yeniden eşitle.', 'info', 9000);
+      }
+      return null;
+    }
+    lockedSyncNotified.delete(id);
     if (plan.macros && !(await writeMacrosFor(id, plan.macros))) return null;
     for (const w of plan.keyWrites) {
       await ready.controller.api.setKeycode(w.layer, w.row, w.col, w.keycode);
@@ -985,6 +996,7 @@ export const snapshot = (id: string): BackupFile | null => {
       productId: session.productId,
       vendorProductId: session.vendorProductId,
       protocol: session.protocol ?? 0,
+      vialProtocol: data.vial?.protocol,
       matrix: data.matrix,
       keymap: data.keymap,
       encoders: data.encoders,
