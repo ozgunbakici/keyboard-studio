@@ -1,15 +1,20 @@
 import {useMemo, useState} from 'react';
 import {Lock, LockOpen} from 'lucide-react';
-import {visibleKeys} from '@/definitions/geometry';
+import {visibleKeys, type RenderKey} from '@/definitions/geometry';
+import {keyLabel} from '@/keycodes/labels';
 import {cancelVialUnlock, lockVial, startVialUnlock} from '@/state/vial';
 import type {KeyboardData, VialData} from '@/state/store';
 import {Badge, Button} from '@/ui/components/ui';
 import {Dialog} from '@/ui/components/Dialog';
+import {useLabelContext} from '@/ui/hooks';
 import {KeyboardView} from '@/ui/keyboard/KeyboardView';
 
 const UnlockDialog = ({id, data, vial, open, onClose}: {id: string; data: KeyboardData; vial: VialData; open: boolean; onClose: () => void}) => {
   const keys = useMemo(() => visibleKeys(data.definition, data.layoutOptions), [data.definition, data.layoutOptions]);
   const pressed = useMemo(() => new Set((vial.unlock?.keys.length ? vial.unlock.keys : vial.unlockKeys).map((k) => `${k.row},${k.col}`)), [vial.unlock, vial.unlockKeys]);
+  const ctx = useLabelContext();
+  // Base-layer legends, so the user can find the keys to hold.
+  const labelFor = (key: RenderKey) => (key.hasMatrix ? keyLabel(data.keymap[0]?.[key.row * data.matrix.cols + key.col] ?? 0, ctx) : undefined);
   const progress = vial.unlock ? Math.round(((vial.unlock.max - vial.unlock.counter) / Math.max(1, vial.unlock.max)) * 100) : 0;
   const cancel = () => {
     cancelVialUnlock(id);
@@ -29,7 +34,7 @@ const UnlockDialog = ({id, data, vial, open, onClose}: {id: string; data: Keyboa
     >
       <div className="flex flex-col gap-4">
         <p>Klavyedeki vurgulanmış tuşları aynı anda basılı tut. Çubuk dolunca kilit açılır; tuşları erken bırakırsan sayaç başa döner.</p>
-        <KeyboardView keys={keys} pressed={pressed} className="max-h-[34vh] w-full select-none" ariaLabel="Kilidi açmak için basılı tutulacak tuşlar" />
+        <KeyboardView keys={keys} pressed={pressed} labelFor={labelFor} className="max-h-[34vh] w-full select-none" ariaLabel="Kilidi açmak için basılı tutulacak tuşlar" />
         <div>
           <div className="mb-1 flex justify-between text-[12px] text-faint">
             <span>{vial.unlock ? 'Basılı tutuluyor…' : 'Başlıyor…'}</span>
