@@ -38,7 +38,7 @@ export const DebounceSection = ({id, k}: {id: string; k: KeychronData}) => {
   return (
     <Panel title="Debounce">
       <div>
-        <Hint>Debounce, anahtarın basarken yaptığı titreşimi (çift basış gibi görünen sinyalleri) süzer. Süre kısaldıkça tepki hızlanır, ama sorun çıkabilir.</Hint>
+        <Hint>Debounce, anahtarın basılıp bırakılırken yaptığı titreşimi (çift basış gibi görünen sinyalleri) süzer. Süre kısaldıkça tepki hızlanır ama çift basış görülebilir.</Hint>
         <Row label="Tür">
           <Select
             value={debounce.type}

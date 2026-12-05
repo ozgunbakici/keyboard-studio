@@ -117,10 +117,11 @@ Kod yapısı:
 - **Faz 3 – Yazı antrenmanı:** ✓ 10 parmak dersleri, Türkçe/İngilizce metinler, Python ve Java, hız testi, ısı haritası, istatistikler.
 - **Faz 4:** ✓ Cihazlar arası eşitleme (gizli GitHub deposu). Sırada: işletim sistemine göre katman, makro kaydı, klavye başına istatistik, custom firmware (OS algılama) denemeleri. Tuş başına RGB şimdilik rafta.
 - **Faz 5 – VIA ve Keychron Launcher’dan esinlenenler:** ✓ Atamadan sonra sonraki tuşa geçme anahtarı tuş haritası ekranında, tüm katmanlara tek bakış ve yazdırılabilir katman sayfası, adlı profiller. Tarayıcıdan firmware yükleme (WebUSB, Atmel DFU; ilk hedef WT60-H1). Sırada: STM32/RP2040 gibi başka yükleyiciler.
-- **Faz 6:** ✓ Chatter testi, makro kaydı, günlük hedef ve seri, daha hızlı açılış. Sırada: Keychron K2 HE ve V1 ayarları (debounce, Snap Click, basma noktası, Rapid Trigger), WT60-H1 için işletim sistemine göre otomatik katman.
+- **Faz 6:** ✓ Chatter testi, makro kaydı, günlük hedef ve seri, daha hızlı açılış.
+- **Faz 7 – Keychron:** ✓ Keychron klavyelerde yeni “Keychron” bölümü: manyetik tuşlarda profil seçimi ve adı, genel basış noktası, Rapid Trigger hassasiyeti, tuşa özel ayar, canlı basınç görünümü; destekleyen modellerde debounce, Snap Click (SOCD), NKRO, USB rapor hızı ve kablosuzda uyku süreleri. Ayarlardaki “Demo Keychron K2 HE” ile klavyesiz denenebilir. Henüz gerçek klavyede denenmedi. Sırada: WT60-H1 için işletim sistemine göre otomatik katman.
 - **Sonra:**
   - **Vial desteği:** Kombolar, tap dance, key override ve QMK ayarları klavyeyi yeniden derlemeden ayarlanır. Klavyede Vial firmware’i gerekir.
-  - **Keychron’a özel ayarlar:** Debounce, Snap Action (SOCD), kablosuz uyku süresi ve tuş başına RGB, elimizdeki iki Keychron klavye için. Keychron’un açık kaynak QMK çatalındaki komutlar incelenecek.
+  - **Keychron:** tuş başına RGB ve manyetik tuşların gelişmiş modları (DKS, Mod Tap, Toggle, oyun kumandası).
   - **Manyetik (HE) klavyeler:** Wraith W75 ve W60, Gateron HE, Venom HE 60. Önce her birinin hangi protokolü konuştuğu araştırılacak (VIA, Vial ya da üreticiye özel). Basma derinliği ve Rapid Trigger ancak protokol açıksa eklenebilir.
 
 ## Lisans

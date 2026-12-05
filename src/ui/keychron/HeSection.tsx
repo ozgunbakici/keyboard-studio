@@ -92,6 +92,7 @@ const ProfileBar = ({id, he, profile}: {id: string; he: NonNullable<KeychronData
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
           <input
             aria-label="Profil adı"
+            placeholder={`Profil ${current + 1}`}
             value={name}
             onChange={(event) => setName(event.target.value)}
             className={cx('h-9 rounded-lg border bg-surface-2 px-2.5 text-sm text-fg outline-none focus:border-accent', changed && error ? 'border-danger' : 'border-border')}
