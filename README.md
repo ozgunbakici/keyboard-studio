@@ -120,10 +120,11 @@ Kod yapısı:
 - **Faz 6:** ✓ Chatter testi, makro kaydı, günlük hedef ve seri, daha hızlı açılış.
 - **Faz 7 – Keychron:** ✓ Keychron klavyelerde yeni “Keychron” bölümü: manyetik tuşlarda profil seçimi ve adı, genel basış noktası, Rapid Trigger hassasiyeti, tuşa özel ayar, canlı basınç görünümü; destekleyen modellerde debounce, Snap Click (SOCD), NKRO, USB rapor hızı ve kablosuzda uyku süreleri. Ayarlardaki “Demo Keychron K2 HE” ile klavyesiz denenebilir. Henüz gerçek klavyede denenmedi.
 - **WT60-H1, Mac’te Alt/Cmd otomatik:** ✓ Firmware bölümünde üçüncü seçenek. Klavye takıldığı bilgisayarın Mac olduğunu anlayınca Alt ile Cmd’yi yer değiştirir; Windows ve Linux’ta değişiklik yok. Ayrıntılar `firmware/README.md`’de. Henüz gerçek klavyede denenmedi.
+- **Manyetik klavye (deneysel):** ✓ VIA kullanmayan manyetik klavyeler için ayrı bölüm: Wraith W75 V2 / W60 ve Geonworks Venom 60 HE. Tüm tuşlar ya da seçili tuşlar için basış noktası, Rapid Trigger, ölü bölge, profiller (destekleyende) ve canlı basınç. Komutlar üreticilerin web sayfalarından çıkarıldı, gerçek klavyede henüz doğrulanmadı; sıfırlama, kalibrasyon ve firmware komutları gönderilmez, sürücünün tanımadığı hiçbir komut gönderilemez. Doğrulamaya yardım: [HID kaydı](docs/hid-kayit.md). Ayrıntılar `src/he/README.md`’de.
 - **Sonra:**
   - **Vial desteği:** Kombolar, tap dance, key override ve QMK ayarları klavyeyi yeniden derlemeden ayarlanır. Klavyede Vial firmware’i gerekir.
   - **Keychron:** tuş başına RGB ve manyetik tuşların gelişmiş modları (DKS, Mod Tap, Toggle, oyun kumandası).
-  - **Manyetik (HE) klavyeler:** Wraith W75 ve W60, Gateron HE, Venom HE 60. Önce her birinin hangi protokolü konuştuğu araştırılacak (VIA, Vial ya da üreticiye özel). Basma derinliği ve Rapid Trigger ancak protokol açıksa eklenebilir.
+  - **Manyetik klavyeler:** Gateron GT60 Pro sürücüsü; Wraith ve Venom için gerçek klavye kayıtlarıyla doğrulama.
 
 ## Lisans
 
