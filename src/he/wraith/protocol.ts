@@ -88,7 +88,15 @@ export const witmodForbidden = (request: ArrayLike<number>): string | null => {
     if (sub === TriggerSub.ResetAll) return 'basış ayarlarını sıfırlama';
     if (sub === 0x07 || sub === 0x08 || sub === 0x0f || sub === 0x10) return 'kalibrasyon';
   }
-  return null;
+  // Allow-list on top: only the frames this driver builds may leave.
+  const ok =
+    cmd === WmCommand.Info ||
+    cmd === WmCommand.Strings ||
+    (cmd === WmCommand.Deadband && (request[1] === 0x00 || request[1] === 0x01)) ||
+    (cmd === WmCommand.Trigger &&
+      ((request[4] === 0x18 && [TriggerMode.Off, TriggerMode.Rapid, TriggerMode.RapidSplit, TriggerSub.TestStart, TriggerSub.TestStop, TriggerSub.ReadTravel, TriggerSub.ReadKey].includes(request[5] as 0)) ||
+        (request[4] === 0x00 && (request[5] === TriggerSub.ProfileGet || request[5] === TriggerSub.ProfileSet))));
+  return ok ? null : 'tanınmayan komut';
 };
 
 // ---------------------------------------------------------------------------

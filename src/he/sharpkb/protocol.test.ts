@@ -127,8 +127,16 @@ describe('SharpKB deny-list', () => {
   }
 
   it('lets reads and settings through', () => {
-    for (const request of [[0x02], [0xe3], [0x40], [0x50, 1], [0x90, 0, 0], [0xa0, 0, 30, 1, 5], [0xd3, 0, 0], [0xd5, 0], ...encodeGlobalFlagsAll()]) {
+    for (const request of [[0x02], [0xe3], [0x40], [0x50, 1], [0x90, 0, 0], [0xa0, 0, 30, 1, 5], [0xd3, 0, 0], ...encodeGlobalFlagsAll()]) {
       expect(sharpkbForbidden(request)).toBeNull();
+    }
+  });
+});
+
+describe('SharpKB allow-list', () => {
+  it('refuses anything the driver does not build', () => {
+    for (const request of [[0xd5, 0], [0x01], [0x60, 1], [0x90, 0, 0x81], [0xaa, 0, 1, 0xff], [0x00]]) {
+      expect(sharpkbForbidden(request)).toBe('tanınmayan komut');
     }
   });
 });

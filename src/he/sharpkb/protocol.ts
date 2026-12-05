@@ -77,7 +77,14 @@ export const sharpkbForbidden = (request: ArrayLike<number>): string | null => {
   if (cmd >= 0x80 && cmd <= 0x8f) return 'firmware yükleme';
   if (cmd === 0xd6) return 'kalibrasyon';
   if (cmd === 0xd5 && request[1] !== 0) return 'otomatik kalibrasyon ayarı';
-  return null;
+  // Allow-list on top: only the frames this driver builds may leave.
+  const tables: number[] = Object.values(SkbTable);
+  const read = tables.includes(cmd) && request[1] === 0 && (request[2] & 0x80) === 0;
+  // Bulk table writes are only used for the per-key "global" flag.
+  const bulk = cmd === SkbTable.GlobalFlag && request[1] === 0 && (request[2] & 0x80) !== 0;
+  const set = tables.filter((t) => t !== SkbTable.GlobalFlag).map((t) => t + 0x10).includes(cmd);
+  const plain = ([SkbCommand.Info, SkbCommand.FirmwareNumber, SkbCommand.ProfileGet, SkbCommand.ProfileSet, SkbCommand.PressedMap, SkbCommand.Depth] as number[]).includes(cmd);
+  return read || bulk || set || plain ? null : 'tanınmayan komut';
 };
 
 // ---------------------------------------------------------------------------

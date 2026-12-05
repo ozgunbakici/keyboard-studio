@@ -186,3 +186,11 @@ describe('deny-list', () => {
     }
   });
 });
+
+describe('WitMod allow-list', () => {
+  it('refuses anything the driver does not build', () => {
+    for (const request of [[0x22, 0x80], [0x21, 0, 0, 0, 0x18, 0x09], [0x21, 0, 0, 0, 0x18, 0x0e], [0x26, 0x02], [0x13], [0x00]]) {
+      expect(witmodForbidden(request)).toBe('tanınmayan komut');
+    }
+  });
+});

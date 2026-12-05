@@ -105,6 +105,11 @@ write the driver re-reads the table (as the page does) and fails with
   (:5054), `80–8F` bootloader flash commands (`Nd` :8363), `D6` calibration
   (:4894), `D5` with a non-zero sub (auto-calibration toggle, :4884).
 
+On top of the deny-list each transport has an allow-list: a frame the driver
+does not build itself (any other command, sub-command or a bulk table write
+other than SharpKB's per-key global flag) is refused as "tanınmayan komut".
+So a bug can't send an unknown command to a closed firmware.
+
 The emulators record any deny-listed request they receive; the driver tests
 run whole sessions and expect none.
 
