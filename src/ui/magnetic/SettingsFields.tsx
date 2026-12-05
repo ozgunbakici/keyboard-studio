@@ -11,7 +11,9 @@ const Row = ({label, children}: {label: string; children: React.ReactNode}) => (
 );
 
 /** Controls for one set of settings; `onChange` gets only the field that was touched. */
-export const SettingsFields = ({info, values, onChange, scope}: {info: HeInfo; values: HeCommon; onChange: (patch: HeKeyPatch) => void; scope: string}) => {
+export const SettingsFields = ({info, values, onChange, scope, perKey = false}: {info: HeInfo; values: HeCommon; onChange: (patch: HeKeyPatch) => void; scope: string; perKey?: boolean}) => {
+  // Some boards keep continuous Rapid Trigger as one switch for the whole board.
+  const continuous = info.continuousRapidTrigger && !(perKey && info.continuousRapidTriggerGlobal);
   const rt = values.rapidTrigger;
   const slider = {mmPerStep: info.mmPerStep};
   return (
@@ -37,7 +39,7 @@ export const SettingsFields = ({info, values, onChange, scope}: {info: HeInfo; v
             <MmSlider {...slider} value={rt.press} range={info.sensitivity} steps={info.sensitivitySteps} label={`${scope} hassasiyet`} onCommit={(v) => onChange({rapidTrigger: {press: v, release: v}})} />
           </Row>
         ))}
-      {rt.enabled && info.continuousRapidTrigger && (
+      {rt.enabled && continuous && (
         <Row label="Sürekli Rapid Trigger">
           <Toggle checked={rt.continuous} label={`${scope} sürekli Rapid Trigger`} onChange={(continuous) => onChange({rapidTrigger: {continuous}})} />
         </Row>

@@ -2,7 +2,7 @@ import {create} from 'zustand';
 import {detectDriver, HE_FILTERS, HeError, openHeDriver, type HeDepthSample, type HeDriver, type HeInfo, type HeKeyPatch, type HeKeyState, type HeProfiles} from '@/he';
 import {toast} from '@/state/store';
 
-export type HeDemo = 'wraith' | 'sharpkb';
+export type HeDemo = 'wraith' | 'sharpkb' | 'gateron';
 
 type HeState = {
   /** idle: nothing connected; connecting: opening a driver; ready: info and keys are loaded. */
@@ -181,7 +181,11 @@ export const connectHeDemo = async (kind: HeDemo) => {
   set({status: 'connecting', error: null});
   try {
     const {device, firmware} =
-      kind === 'wraith' ? (await import('@/emulator/wraith-firmware')).createWraithDevice() : (await import('@/emulator/sharpkb-firmware')).createSharpKbDevice();
+      kind === 'wraith'
+        ? (await import('@/emulator/wraith-firmware')).createWraithDevice()
+        : kind === 'gateron'
+          ? (await import('@/emulator/gateron-firmware')).createGateronDevice()
+          : (await import('@/emulator/sharpkb-firmware')).createSharpKbDevice();
     await attach(await openHeDriver(device.device), kind);
     if (new URLSearchParams(location.search).has('e2e')) Object.assign(window, {__heFirmware: firmware});
   } catch (error) {

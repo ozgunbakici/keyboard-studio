@@ -99,3 +99,15 @@ test('works at phone width', async ({page}) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('Gateron GT60 Pro demo: global continuous Rapid Trigger, read-only profile', async ({page}) => {
+  await page.goto('/?e2e');
+  await page.getByRole('button', {name: 'Manyetik klavye', exact: true}).click();
+  await page.getByRole('button', {name: /Demo Gateron GT60 Pro/}).click();
+  await expect(page.getByText(/GT60/).first()).toBeVisible();
+  await page.getByRole('switch', {name: 'Genel Rapid Trigger'}).click();
+  await expect(page.getByRole('switch', {name: 'Genel sürekli Rapid Trigger'})).toBeVisible();
+  await page.locator('[data-key-id]').first().click();
+  await expect(page.getByRole('switch', {name: 'Tuş Rapid Trigger'})).toBeVisible();
+  await expect(page.getByRole('switch', {name: 'Tuş sürekli Rapid Trigger'})).toHaveCount(0);
+});

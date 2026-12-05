@@ -39,6 +39,9 @@ const Disconnected = ({connecting}: {connecting: boolean}) => {
         <Button icon={<Sparkles size={15} />} disabled={connecting} onClick={() => void connectHeDemo('sharpkb')}>
           Demo Venom 60 HE
         </Button>
+        <Button icon={<Sparkles size={15} />} disabled={connecting} onClick={() => void connectHeDemo('gateron')}>
+          Demo Gateron GT60 Pro
+        </Button>
       </div>
       {!hasHid && <p className="text-center text-xs text-muted">Bu tarayıcı WebHID desteklemiyor. Gerçek klavye için bilgisayarda Chrome, Edge veya Opera kullan; demolar her tarayıcıda çalışır.</p>}
       {connecting && <p className="text-center text-sm text-muted">Bağlanıyor…</p>}

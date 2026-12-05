@@ -85,7 +85,7 @@ const KeyEditor = ({info, keys, selected, common}: {info: HeInfo; keys: HeKeySta
   return (
     <div className="flex flex-col gap-3" data-testid="key-editor">
       <p className="text-sm font-medium">{selected.length} tuş seçili</p>
-      <SettingsFields info={info} values={values} onChange={touch} scope="Tuş" />
+      <SettingsFields info={info} values={values} onChange={touch} scope="Tuş" perKey />
       <div className="flex flex-wrap gap-2">
         <Button
           variant="primary"
