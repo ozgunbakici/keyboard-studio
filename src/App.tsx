@@ -11,6 +11,7 @@ import {KeymapPane} from '@/ui/panes/KeymapPane';
 const BackupsPane = lazy(() => import('@/ui/panes/BackupsPane').then((m) => ({default: m.BackupsPane})));
 const DefinitionsPane = lazy(() => import('@/ui/panes/DefinitionsPane').then((m) => ({default: m.DefinitionsPane})));
 const FirmwarePane = lazy(() => import('@/ui/panes/FirmwarePane').then((m) => ({default: m.FirmwarePane})));
+const KeychronPane = lazy(() => import('@/ui/panes/KeychronPane').then((m) => ({default: m.KeychronPane})));
 const LibraryPane = lazy(() => import('@/ui/panes/LibraryPane').then((m) => ({default: m.LibraryPane})));
 const LightingPane = lazy(() => import('@/ui/panes/LightingPane').then((m) => ({default: m.LightingPane})));
 const MacrosPane = lazy(() => import('@/ui/panes/MacrosPane').then((m) => ({default: m.MacrosPane})));
@@ -22,6 +23,7 @@ const keyboardPanes = {
   keymap: KeymapPane,
   macros: MacrosPane,
   lighting: LightingPane,
+  keychron: KeychronPane,
   tester: TesterPane,
 };
 

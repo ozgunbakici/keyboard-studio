@@ -92,13 +92,16 @@ const demoMotion = (row: number, col: number, now: number): number | undefined =
 };
 
 /** K2 HE as built from the 2025q3 tree: wireless, analog matrix, Keychron RGB, adaptive NKRO, no dynamic debounce. */
-export const createK2HeFirmware = () =>
+export const createK2HeFirmware = (options: {extras?: boolean} = {}) =>
   new KeychronFirmware({
     firmwareVersion: 'v1.2.1 2025-10-30-12:00:00',
     featureFlags:
       FeatureFlag.DefaultLayer | FeatureFlag.Bluetooth | FeatureFlag.P24g | FeatureFlag.AnalogMatrix | FeatureFlag.StateNotify | FeatureFlag.KeychronRgb | FeatureFlag.QuickStart | FeatureFlag.Nkro,
-    miscFlags: MiscFlag.DfuInfo | MiscFlag.Language | MiscFlag.WirelessLpm | MiscFlag.QuickStart | MiscFlag.Nkro,
-    nkro: {enabled: true, toggleable: false, adaptive: true},
+    // `extras` is a test variant: debounce, Snap Click, report rate and a switchable NKRO, which the real K2 HE build lacks.
+    miscFlags:
+      MiscFlag.DfuInfo | MiscFlag.Language | MiscFlag.WirelessLpm | MiscFlag.QuickStart | MiscFlag.Nkro | (options.extras ? MiscFlag.Debounce | MiscFlag.SnapClick | MiscFlag.ReportRate : 0),
+    nkro: {enabled: true, toggleable: !!options.extras, adaptive: !options.extras},
+    ...(options.extras ? {debounce: {type: 4, ms: 5}, snapClickCount: 4, reportRateDivider: 3} : {}),
     wirelessLpm: {backlit: 600, idle: 7200},
     analog: {
       rows: 6,
@@ -117,6 +120,9 @@ const demoFirmware = new WeakMap<VirtualKeyboard, KeychronFirmware>();
 /** The Keychron model behind a demo keyboard (tests use it to look at RAM and "EEPROM"). */
 export const keychronFirmwareOf = (keyboard: VirtualKeyboard) => demoFirmware.get(keyboard);
 
+/** `?kcextras` in the address bar opens the test variant (see createK2HeFirmware). */
+const wantsExtras = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('kcextras');
+
 export const createK2HeDemo = () => {
   const codec = KeycodeCodec.forProtocol(K2_HE_PROTOCOL);
   const toCodes = (rows: string[]) =>
@@ -127,7 +133,9 @@ export const createK2HeDemo = () => {
         return value;
       }),
     );
-  const firmware = createK2HeFirmware();
+  const firmware = createK2HeFirmware({extras: wantsExtras()});
+  // E2E tests look at the firmware model directly (RAM and "EEPROM").
+  if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('e2e')) Object.assign(window, {__kcFirmware: firmware});
   firmware.motion = demoMotion;
   const keyboard = new VirtualKeyboard({
     name: 'Keychron K2 HE (demo)',

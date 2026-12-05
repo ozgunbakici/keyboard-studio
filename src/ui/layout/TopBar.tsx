@@ -14,6 +14,7 @@ const paneTitles = {
   definitions: 'Klavye tanımları',
   firmware: 'Firmware',
   settings: 'Ayarlar',
+  keychron: 'Keychron',
 } as const;
 
 const sourceText = {user: 'senin yüklediğin tanım', bundle: 'VIA tanım paketi', demo: 'demo tanımı'} as const;

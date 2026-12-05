@@ -132,6 +132,9 @@ export class KeychronFirmware {
   get savedLpm() {
     return {...this.eepromLpm};
   }
+  get nkroEnabled() {
+    return this.nkro.enabled;
+  }
   get currentReportRate() {
     return this.reportRate;
   }

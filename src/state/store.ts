@@ -70,7 +70,7 @@ export type KeychronData = {
   error?: string;
 };
 
-export type Pane = 'keymap' | 'library' | 'lighting' | 'macros' | 'tester' | 'typing' | 'backups' | 'definitions' | 'firmware' | 'settings';
+export type Pane = 'keymap' | 'library' | 'lighting' | 'macros' | 'tester' | 'typing' | 'backups' | 'definitions' | 'firmware' | 'settings' | 'keychron';
 
 export type KeySelection = {keyId: string; part: 'key' | 'ccw' | 'cw'} | null;
 
