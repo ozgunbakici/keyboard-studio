@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import {useMemo, type ReactNode} from 'react';
 import {hostLayouts} from '@/keycodes/host-layouts';
-import {connectDemo, connectWebHid, selectSession, setNavOpen, setPane} from '@/state/actions';
+import {KEYCHRON_VENDOR_ID} from '@/keychron/protocol';
+import {connectDemo, connectKeychronDemo, connectWebHid, selectSession, setNavOpen, setPane} from '@/state/actions';
 import {useStudio, type Pane, type SessionInfo} from '@/state/store';
 import {useCloud} from '@/sync/engine';
 import {cx} from '@/ui/components/ui';
@@ -139,13 +140,23 @@ export const Sidebar = () => {
             >
               {sessions.length ? <Plus size={15} /> : <Usb size={15} />} Klavye bağla
             </button>
-            {!sessions.some((s) => s.kind === 'virtual') && (
+            {!sessions.some((s) => s.kind === 'virtual' && s.vendorId !== KEYCHRON_VENDOR_ID) && (
               <button
                 type="button"
                 onClick={() => void connectDemo()}
                 className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] text-faint transition-colors hover:text-fg"
               >
                 <Sparkles size={14} /> Demo klavyeyi aç
+              </button>
+            )}
+            {!sessions.some((s) => s.kind === 'virtual' && s.vendorId === KEYCHRON_VENDOR_ID) && (
+              <button
+                type="button"
+                onClick={() => void connectKeychronDemo()}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] text-faint transition-colors hover:text-fg"
+                title="Hall effect ayarlarıyla sanal bir Keychron K2 HE"
+              >
+                <Sparkles size={14} /> Demo Keychron K2 HE
               </button>
             )}
           </div>

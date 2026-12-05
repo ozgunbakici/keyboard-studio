@@ -4,6 +4,7 @@ import type {DefinitionSource} from '@/definitions/repository';
 import type {ResolvedMenu} from '@/definitions/menus';
 import type {HostLayoutId} from '@/keycodes/host-layouts';
 import type {BoardShape} from '@/typing/fingers';
+import type {DebounceSettings, HeProfile, HeProfilesInfo, KeychronFeatures, NkroState, ReportRate, SnapClickEntry, WirelessLpm} from '@/keychron/protocol';
 import type {Macro} from '@/via/macro-bytes';
 
 export type SessionStatus = 'connecting' | 'needs-definition' | 'loading' | 'ready' | 'error' | 'disconnected';
@@ -45,6 +46,28 @@ export type KeyboardData = {
   menuValues: Record<string, number[]>;
   /** Raw switch matrix is hidden on firmware built without VIA_INSECURE. */
   matrixTesterSupported: boolean;
+  /** Keychron extensions (0xA0–0xA9); only set on VID 0x3434 boards that answer the probe. */
+  keychron?: KeychronData;
+};
+
+/**
+ * Settings read through Keychron's raw HID extensions. A field is undefined
+ * when the board lacks the feature or it could not be read.
+ */
+export type KeychronData = {
+  features: KeychronFeatures;
+  /** True while the settings below are being read after the probe. */
+  loading: boolean;
+  debounce?: DebounceSettings;
+  /** One entry per firmware slot (SNAP_CLICK_COUNT). */
+  snapClick?: SnapClickEntry[];
+  nkro?: NkroState;
+  reportRate?: ReportRate;
+  wirelessLpm?: WirelessLpm;
+  /** Hall-effect profiles; `profiles` holds the ones read so far, by index. */
+  he?: {info: HeProfilesInfo; profiles: Record<number, HeProfile>; error?: string};
+  /** Last read error (Turkish), if a part could not be read. */
+  error?: string;
 };
 
 export type Pane = 'keymap' | 'library' | 'lighting' | 'macros' | 'tester' | 'typing' | 'backups' | 'definitions' | 'firmware' | 'settings';

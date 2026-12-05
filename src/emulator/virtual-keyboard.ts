@@ -23,6 +23,11 @@ export type VirtualKeyboardConfig = {
   layoutOptions?: number;
   /** Initial custom values keyed by "channel:valueId". */
   customValues?: Record<string, number[]>;
+  /**
+   * Runs before VIA handling, like QMK's via_command_kb(): handles the report
+   * in place and returns true, or returns false to let VIA answer.
+   */
+  commandHook?: (data: Uint8Array) => boolean;
 };
 
 /**
@@ -88,6 +93,7 @@ export class VirtualKeyboard {
   handle(input: Uint8Array): Uint8Array {
     const data = new Uint8Array(REPORT_SIZE);
     data.set(input.subarray(0, REPORT_SIZE));
+    if (this.config.commandHook?.(data)) return data;
     const cmd = data[0];
     const arg = data.subarray(1);
     const {rows, cols, layers, encoders, protocol} = this.config;

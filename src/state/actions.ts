@@ -26,10 +26,12 @@ import {osLabel, type KeyBinding, type LibraryAction, type OsId} from '@/library
 import {db, getSetting, setSetting} from '@/storage/db';
 import {freshenForKeyboard, onCloudApplied, startCloudSync} from '@/sync/engine';
 import {ViaApi} from '@/via/api';
+import {KEYCHRON_VENDOR_ID} from '@/keychron/protocol';
 import {Command, Protocol, VIA_USAGE, VIA_USAGE_PAGE} from '@/via/constants';
 import {decodeMacros, encodeMacros, type Macro} from '@/via/macro-bytes';
 import {isViaInterface, ViaChannel, WebHidTransport, type HidTransport} from '@/via/transport';
 import {loadCustomBackground} from './appearance';
+import {flushKeychronSaves, forgetKeychron, initKeychron} from './keychron';
 import {createBackup, planRestore, type BackupFile, type ViaSaveFile} from './backup';
 import {freshCreatedAt, matchesCurrent, normalizeProfileName, profileNameError, profilesFor, replacedProfiles, sameProfileName} from './profiles';
 import {
@@ -170,7 +172,7 @@ const openWebHidDevice = async (device: HIDDevice, select = false) => {
 export const connectDemo = async () => {
   // Close the phone menu before the definition is parsed, which keeps the main thread busy.
   setState({navOpen: false});
-  const existing = Object.values(getState().sessions).find((s) => s.kind === 'virtual');
+  const existing = Object.values(getState().sessions).find((s) => s.kind === 'virtual' && s.vendorId !== KEYCHRON_VENDOR_ID);
   if (existing) {
     selectSession(existing.id);
     return;
@@ -178,6 +180,22 @@ export const connectDemo = async () => {
   const [{createDemoKeyboard, demoDefinitionSource}, {VirtualTransport}] = await Promise.all([import('@/emulator/demo'), import('@/emulator/virtual-keyboard')]);
   const {definition} = await parseDefinition(demoDefinitionSource);
   await openTransport(new VirtualTransport(createDemoKeyboard(), 1), {
+    select: true,
+    definition: {definition, version: 'v3', source: 'demo'},
+  });
+};
+
+/** Opens the virtual Keychron K2 HE (Hall-effect settings over Keychron's raw HID commands). */
+export const connectKeychronDemo = async () => {
+  setState({navOpen: false});
+  const existing = Object.values(getState().sessions).find((s) => s.kind === 'virtual' && s.vendorId === KEYCHRON_VENDOR_ID);
+  if (existing) {
+    selectSession(existing.id);
+    return;
+  }
+  const [{createK2HeDemo, k2HeDefinitionSource}, {VirtualTransport}] = await Promise.all([import('@/emulator/keychron-demo'), import('@/emulator/virtual-keyboard')]);
+  const {definition} = await parseDefinition(k2HeDefinitionSource);
+  await openTransport(new VirtualTransport(createK2HeDemo().keyboard, 1), {
     select: true,
     definition: {definition, version: 'v3', source: 'demo'},
   });
@@ -322,6 +340,8 @@ const loadKeyboard = async (id: string, found: FoundDefinition) => {
     };
     setState((s) => ({data: {...s.data, [id]: data}}));
     updateSession(id, {status: 'ready', progress: undefined, firmwareVersion});
+    // Keychron boards also get their own settings; this never fails the connection.
+    void initKeychron(id, controller.channel, session.vendorId);
     void autoBackup(id)
       .then(freshenForKeyboard)
       .then(() => (getState().settings.autoSync ? syncKeyboard(id) : null));
@@ -383,6 +403,9 @@ export const reloadSession = async (id: string) => {
 
 export const closeSession = async (id: string, unplugged = false) => {
   const controller = controllers.get(id);
+  // A profile change still waiting to be saved is written before a manual disconnect.
+  if (!unplugged) await flushKeychronSaves(id).catch(() => undefined);
+  forgetKeychron(id);
   controllers.delete(id);
   controller?.unsubscribe();
   await controller?.channel.close().catch(() => undefined);
