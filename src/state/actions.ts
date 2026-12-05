@@ -4,8 +4,6 @@ import {encoderCount, layoutChoiceCounts, visibleKeys} from '@/definitions/geome
 import {menuCommands, resolveMenus, type MenuCommand} from '@/definitions/menus';
 import {definitionName, dynamicNameCommand, parseDefinition, type AnyDefinition, type DefinitionVersion} from '@/definitions/parse';
 import {findDefinition, readDefinitionFile, saveUserDefinition, type FoundDefinition} from '@/definitions/repository';
-import {createDemoKeyboard, demoDefinitionSource} from '@/emulator/demo';
-import {VirtualTransport} from '@/emulator/virtual-keyboard';
 import {KeycodeCodec} from '@/keycodes/codec';
 import {detectHostLayout, hostLayouts} from '@/keycodes/host-layouts';
 import {keyLabel} from '@/keycodes/labels';
@@ -177,6 +175,7 @@ export const connectDemo = async () => {
     selectSession(existing.id);
     return;
   }
+  const [{createDemoKeyboard, demoDefinitionSource}, {VirtualTransport}] = await Promise.all([import('@/emulator/demo'), import('@/emulator/virtual-keyboard')]);
   const {definition} = await parseDefinition(demoDefinitionSource);
   await openTransport(new VirtualTransport(createDemoKeyboard(), 1), {
     select: true,

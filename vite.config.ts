@@ -11,6 +11,14 @@ export default defineConfig({
   resolve: {
     alias: {'@': fileURLToPath(new URL('./src', import.meta.url))},
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Stable vendor chunk: cached across deploys.
+        codeSplitting: {groups: [{name: 'vendor', test: /node_modules[\\/](react|react-dom|scheduler|zustand|dexie)[\\/]/}]},
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
