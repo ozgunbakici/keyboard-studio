@@ -1,7 +1,7 @@
 # Magnetic (Hall effect) keyboards without VIA
 
-Wraith and Geonworks boards are set up from their makers' web pages over
-WebHID, not through VIA. This folder speaks those protocols behind one small
+Wraith, Geonworks and Gateron boards are set up from their makers' web pages
+over WebHID, not through VIA. This folder speaks those protocols behind one small
 interface, `HeDriver` (`types.ts`), in millimetres. No UI and no app wiring
 here; `index.ts` exports everything.
 
@@ -13,19 +13,23 @@ here; `index.ts` exports everything.
   unsolicited reports, and the driver's deny-list in front of every send.
 - `index.ts`: `HE_DRIVERS` (one entry per platform), `HE_FILTERS` for
   `navigator.hid.requestDevice`, `detectDriver(device)`, `openHeDriver(device)`.
-  A third platform (Gateron's) is one more `HE_DRIVERS` entry.
+  A new platform is one more `HE_DRIVERS` entry.
 - `wraith/`: WitMod platform (Wraith W75 V2 Analog, Wraith W60).
 - `sharpkb/`: SharpKB platform (Geonworks Venom 60 HE, 6U `534b:4100` and 7U `534b:4102`).
+- `gateron/`: Gateron "WAKE" platform (GT60 Pro, BoardID `0x0A050601` / `0x1A15161B`).
 - `capture.ts`: replay of captures made with `public/tools/hid-capture.js`.
-- Emulators: `src/emulator/wraith-firmware.ts`, `src/emulator/sharpkb-firmware.ts`
-  on `src/emulator/fake-hid-device.ts` (a `HIDDevice` stand-in). The
-  `createWraithDevice()` / `createSharpKbDevice()` factories give a demo board.
+- Emulators: `src/emulator/wraith-firmware.ts`, `src/emulator/sharpkb-firmware.ts`,
+  `src/emulator/gateron-firmware.ts` on `src/emulator/fake-hid-device.ts` (a
+  `HIDDevice` stand-in). The `createWraithDevice()` / `createSharpKbDevice()` /
+  `createGateronDevice()` factories give a demo board.
 
 Sources: the vendor pages were downloaded and statically de-obfuscated; the
 protocol was re-implemented from reading them (no vendor code is copied or
 run). Line numbers refer to the de-obfuscated files from the research pass:
 Wraith `he-src/wraith/js/segs/seg09.clean.js` (protocol), `seg08.clean.js`
-(UI), `seg03.clean.js` (filters); Venom `he-src/venom/js/index.clean.js`.
+(UI), `seg03.clean.js` (filters); Venom `he-src/venom/js/index.clean.js`;
+Gateron `he-src/gateron/clean/*.clean.js` plus `clean/config.json` and the
+decrypted command table `dec/at.json` (see its section).
 WitMod findings are cross-checked with AulaControl
 (github.com/sgtflixy/AulaControl, Apache-2.0), whose `re/protocol.md` and
 `re/captures/*.json` come from a real AULA WIN60HE on the same platform; only
@@ -38,9 +42,10 @@ ranges, optional step tables, dead band support, whether Rapid Trigger can be
 continuous, and onboard profiles. Key ids are opaque per driver; `info().keys`
 gives each key's id, label, position in key units and (Wraith) matrix
 row/column. `setKeys(keys | 'all', patch)` changes only the fields in the
-patch; every write is live and stored by the board (neither platform has a
-save command). `startDepth` streams (Wraith) or polls (SharpKB) inside the
-driver.
+patch; every write is live and stored by the board (no platform has a
+save command). `startDepth` streams (Wraith) or polls (SharpKB, Gateron)
+inside the driver. `info().continuousRapidTriggerGlobal` (Gateron) says the
+board has one continuous-RT switch for all keys.
 
 ## Wraith (WitMod) — confidence high
 
@@ -93,6 +98,125 @@ sensitivities 2 raw … 2 mm; dead zone 0 … 0.5 mm, no all-keys form. After ea
 write the driver re-reads the table (as the page does) and fails with
 `rejected` if the board did not take the values. Keys are addressed by
 `key_address − 1` from `/skb/layout/<pid>.json` (16640 = 6U, 16642 = 7U).
+
+## Gateron GT60 Pro (WAKE) — confidence high for the frames, medium for the board side (no hardware round trip yet)
+
+Page `gamelife.gateron.cn` → `gamelife.longeplay.cn` ("Powered by WAKE", app
+1.1.46). The command table is AES-encrypted inside the page and was decrypted
+to `dec/at.json`. Line numbers: H = `clean/helper.clean.js`, L =
+`clean/linear.clean.js`, I = `clean/index.clean.js`, C =
+`clean/cloud-BLK1vNTO.clean.js`, P = `clean/homePage-B9Z4atn2.clean.js`.
+
+Transport: `sendReport(0, frame)`, the frame unpadded (≤ 61 bytes), through
+a queue that never waits for a reply and leaves 10 ms between sends over USB
+(H:694, `sendIntervalUSB` in config.json). Replies are 64-byte input reports
+starting `5C`, dispatched on `[2]` (L:10436). Frame `5C [len] [group] [check]
+[rw] …`; check = `(0x91 + len + group + x) & 0xFF` (`getCRC` H:1207). For the
+table's fixed frames x is their last byte (all of them check out, unit test);
+for per-key writes x is the last byte only when the frame is a full 61 bytes,
+else 0 (H:3577, H:3687, H:3736, H:3787), and `len` stays `0x39` whatever the
+frame length. The driver builds frames unpadded like the page and HeChannel
+pads them to the output report length from the HID descriptor (64 when
+WebHID does not say), which is what Chrome on Windows does to the page's
+frames anyway.
+
+Filters: `config.verifyDevices` (VID:PID only, P:1187) with usage page
+`0xFFA0` added; the page then only talks to an interface whose
+`collections[0].usagePage === 0xFFA0` (I:1168, `FWUsagePage` I:99), and so
+does `isGateronInterface`. The model is chosen by BoardID, not by VID:PID
+(I:1186, L:10397): only the "GT60 PRO" entry's `0x0A050601` (protocolVer 1)
+and `0x1A15161B` (protocolVer 2) open; other WAKE boards (GT60, PRO+, ULTRA,
+LITE…) are refused with their name, and so is a board with RunMode > 0
+(updater; the page then only offers a firmware update, P:1112). protocolVer
+only changes lighting and the axis frame (L:2490, L:8180–8442), none of the
+commands below, so both versions run the same code.
+
+| Request | Reply | Use | Evidence | Confidence |
+|---|---|---|---|---|
+| `5C 02 01 93 FF FF` | `81`: BoardID LE u32 `[5..8]`, FW size `[10]`, RunMode `[11]`, SN `[13..29)`, version `[30..42)`, connect mode `[46]&0F` | identity | table, `getDeviceInfoXS` H:3032 | high |
+| `5C 03 2B C0/C2/C4 00 r r+1` | `AB`: row r `[6..27)`, row r+1 `[28..49)`, 21 HID usages each, 0 = none | key ids and matrix positions | `redMatrix` H:1100, `setMatrixKey` H:1765, `formatKeyMapMatrix` H:1665 | high |
+| `5C 39 23 ED 00` + 14 × `[hid, attr, 00, 00]` | `A3`: 14 entries `[hid, attr, lo, hi]` at `[5..61)`, attr at `[6]` | per-key read: 04 actuation, 08 mode, 14 press, 15 release, 16/17 dead zones (µm LE) | `getButtonLayout*CustomCommand` H:3963–4206, `setMatrixLayoutData` H:2359, `formatLayout4/8/14…` H:2683– | high (frames), medium (reply bytes other than `[2]`, `[6]`) |
+| `5C 39 23 chk 01` + `[hid, 04, µm]` | none awaited | per-key actuation, 14 entries then 12 per frame | `getButtonJourneyCommand` H:3528, `setPerformanceCustom` L:1390 | high |
+| `… [hid, 08, 20\|wm, 00] [hid, 14, press] [hid, 15, release]` | none | RT on + sensitivities, `10\|wm` = off; 4 keys then 3 per frame | `getButtonRTCommand` H:3744, `getButtonRTSwitchCommand` H:3692, `setRTUp/Down` L:1465/1502, `rtSwitch` L:1575 | high |
+| `… [hid, 16, top] [hid, 17, bottom]` | none | dead zones ("safe zone"), always both ends | `getButtonSafeZoneCommand` H:3638, `setCombinedSafeZone` L:1427 | high |
+| `5C 0F 29 C9 01 00 00 lo hi C8 00 C8 00 00×6` | none | actuation of every key (the "all keys" tab) | `setPerformanceAll` L:1354 | high (frame), low (effect on per-key values) |
+| `5C 03 00 93 A1 FF FF FF` / `… A1 0\|1 FF FF` | `80 … [5]=A1 [6]=flag` | RT whole travel (continuous), one flag | `readDynamicButton` L:1004, `setRTAllJourney` L:1696, `setGlobalFuncData` H:2231 | high |
+| `5C 04 00 94 70 FF FF FF` | `80 … [5]=70 [6]=index` | active profile, read only | L:10419, H:2292 | high (frame), medium (0-based) |
+| `5C 04 12 A6 02 01/02 FF FF` | `92` + `[6..64)`, then two reports without header (64 + 4 bytes): 63 × LE u16 µm for rows 0–2 / 3–5 | live depth, polled | `_readMatrixSequence` H:1396, `setMatrixJourneyHeadData` H:1831, `…NOHeadData` H:1896, `formatJourney` H:1942 | high |
+
+Units and ranges as on the page: wire values are µm; the sliders step 0.01 mm
+(`RTStep`, `axis.RT`, L:483) so `mmPerStep` is 0.01. Actuation 0.01 … 3.3 mm
+(a slider 0 is sent as one step, L:1390; 3.3 mm travel from the GT60 PRO axis
+entry in config.json); RT press / release 0.01 … 3.3 mm (the page caps them
+further by the dead zones and actuation, L:583, not repeated here); dead zones
+0 … 0.3 mm each (`safeZoneRange` L:516). "RT down" (attr 14) is the press
+sensitivity and "RT up" (15) the release: the UI labels them Press / Release
+(I:2885–2886).
+
+Writes follow the page: one write per kind, the mode entry keeps the key's
+working mode (DKS, MT, … in the low nibble, `buildWorkModeMap`) and the three
+RT entries always go together. `setKeys('all', {actuation})` sends the global
+frame like the page's "all keys" tab, then reads the per-key values back and
+sends per-key entries for keys that did not follow (the page never shows
+whether the global value rewrites them). After writes the driver waits like
+the page after an RT switch (100 ms + 4 ms per frame over USB,
+`getRTWriteDelay` L:945), reads back, waits once more if needed and fails
+with `rejected`. Continuous RT is one board flag: every key reports it, and
+changing it needs `setKeys('all', …)` (or every key); a subset asking for the
+other value is refused with `unsupported`. Profiles: four on the board, the
+index is read, `switchable: false`; the table has a profile switch
+(`… 70 02 …`) but the page never sends it, so neither does the driver. Live
+depth polls only the pages holding the requested keys, every 60 ms with a
+300 ms timeout (normal mode, H:1367), one request at a time and only while
+the channel is idle.
+
+Deny-list (refused in the transport, one unit test each): factory reset
+`5C 03 00 93 11 FF FF` (L:9244); calibration start / stop `… 0C …` / `… 0D …`
+(`startCalibrate` H:3165, `stopCalibrate` H:3193); every firmware-update
+group `08`–`0E`: sign `5C 27 08 BF …`, erase `5C 09 09 A2 …`, reboot
+`5C 02 0A 9C FF FF`, app sign `5C 0A 0B …`, write `5C FA 0C FF …`, read `0D`,
+CRC `5C 0A 0E …` (C:562–650); serial-number write `5C 05 00 95 B1 …`; the
+first-run flag `5C 04 00 94 B3 …`; key delete `SET_DEVICE_BUTTON_DEL_CMD` (a
+mode entry without either RT flag, L:4077). The allow-list on top admits only
+the fixed frames above, reads of the six attributes, and writes of 1–14
+entries of those attributes with values in range and the page's check byte.
+
+### Where the sources disagree (Gateron)
+
+- **Check byte:** the research note says the last byte counts "when it is a
+  full 61-byte frame, else 0". That holds for per-key writes; the table's
+  fixed frames all fit "last byte" whatever their length (`5C 03 2B C0 00 00
+  01`: 0x91 + 3 + 0x2B + 1 = 0xC0). The helpers also test the length
+  differently (`length − 4 == 0x39` in H:3577, `length == 0x39` in
+  H:3687/3736/3787); only 61-byte actuation frames ever meet either test.
+- **Last read frame:** `getButtonLayoutCustomCompletion` (H:3877, check at H:3891) pads with one
+  entry too many, so the page's last read frame is 65 bytes. The driver sends
+  61; a capture shows whether the board ever sees the 65-byte one.
+- **Value rounding:** the page truncates `mm × 1000` (2.01 mm → 2009 µm); the
+  driver rounds to the 0.01 mm step (2010).
+- **Report length:** the page sends ≤ 61 bytes unpadded, but its firmware
+  updater cuts 254-byte frames into 64-byte reports (C:548), so the output
+  report is probably 64 bytes.
+- **Global actuation bytes 9–12** (`C8 00 C8 00`, two times 200 µm) are never
+  touched by the page; perhaps global RT values. Sent as the table has them.
+
+### To confirm with the user's GT60 Pro capture (`gamelife.longeplay.cn`)
+
+- VID:PID (`1caa:0601` or `1ca5:0601` for BoardID `0x0A050601` is a guess;
+  `1c4f:ee88` for `0x1A15…`), that the configuration interface has usage page
+  `0xFFA0` as its first collection, and its output report length.
+- The BoardID in the `81` reply and the version string format.
+- Whether a frame with a wrong check byte is ignored (the driver copies the
+  page's bytes; the emulator assumes the board checks).
+- Whether the board answers writes at all (the page never waits).
+- The `A3` reply header (`[1]`, `[3]`, `[4]`) and entry order; whether the
+  global actuation frame also rewrites the per-key values.
+- Whether the 65-byte last read frame is sent and answered.
+- Persistence after unplug / replug (no save command in the table).
+- Which profile receives writes (assumed the active one), whether the profile
+  index is 0- or 1-based, and whether RT whole travel is per profile.
+- The matrix: which cells hold which keys (the ANSI bottom row in
+  `layouts.ts` is an assumption; unknown keys go to an extra row).
 
 ## Deny-list (refused in the transport, one unit test each)
 

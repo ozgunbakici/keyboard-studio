@@ -1,3 +1,5 @@
+import {GateronDriver, isGateronInterface} from './gateron/driver';
+import {GATERON_DEVICES, GATERON_USAGE_PAGE} from './gateron/protocol';
 import {SharpKbDriver, isSharpKbApp} from './sharpkb/driver';
 import {SHARPKB_USAGE, SHARPKB_USAGE_PAGE, SHARPKB_VENDOR_ID} from './sharpkb/protocol';
 import {HeError, type HeDriver, type HeVendor} from './types';
@@ -7,6 +9,7 @@ import {WITMOD_USAGE, WITMOD_USAGE_PAGE, WRAITH_VENDOR_ID} from './wraith/protoc
 export * from './types';
 export {WraithDriver} from './wraith/driver';
 export {SharpKbDriver} from './sharpkb/driver';
+export {GateronDriver} from './gateron/driver';
 
 /** A platform: how to recognise its HID interface and how to open a driver on it. */
 export type HeDriverFactory = {
@@ -22,9 +25,11 @@ export type HeDriverFactory = {
 const hasCollection = (device: HIDDevice, usagePage: number, usage: number) => device.collections.some((c) => c.usagePage === usagePage && c.usage === usage);
 
 /**
- * Supported platforms. A new one (e.g. Gateron's) is one more entry here.
+ * Supported platforms. A new one is one more entry here.
  * Wraith filters on the vendor id only: the PID does not tell the W75 from
  * the W60, the model string does, and unknown models are refused on open.
+ * Gateron (WAKE) lists the page's VID:PID pairs; the model comes from the
+ * BoardID, so other boards on the same ids are refused on open too.
  */
 export const HE_DRIVERS: HeDriverFactory[] = [
   {
@@ -41,6 +46,14 @@ export const HE_DRIVERS: HeDriverFactory[] = [
     filters: [{vendorId: SHARPKB_VENDOR_ID, usagePage: SHARPKB_USAGE_PAGE, usage: SHARPKB_USAGE}],
     matches: isSharpKbApp,
     open: (device) => SharpKbDriver.open(device),
+  },
+  {
+    vendor: 'gateron',
+    name: 'Gateron GT60 Pro (WAKE)',
+    // The page requests VID:PID only and then talks to the interface whose first collection is on 0xFFA0.
+    filters: GATERON_DEVICES.map((d) => ({...d, usagePage: GATERON_USAGE_PAGE})),
+    matches: isGateronInterface,
+    open: (device) => GateronDriver.open(device),
   },
 ];
 
