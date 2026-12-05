@@ -24,6 +24,15 @@ const modernExtras: KeycodeTable = {
   QK_LLCK: 0x7c7b,
 };
 
+/**
+ * QK_TAP_DANCE, the same range in every QMK keycode generation. VIA has no
+ * tap dance editor, but Vial boards store TD(n) keys in their keymap.
+ */
+const tapDanceRange: KeycodeTable = {
+  _QK_TAP_DANCE: 0x5700,
+  _QK_TAP_DANCE_MAX: 0x57ff,
+};
+
 const cache = new Map<string, KeycodeTable>();
 
 /** Returns the keycode name -> value table matching the firmware's protocol. */
@@ -32,11 +41,11 @@ export const getKeycodeTable = (protocol: number): KeycodeTable => {
   const cached = cache.get(key);
   if (cached) return cached;
   let table: KeycodeTable;
-  if (protocol >= 13) table = {...v13Table, ...modernExtras};
-  else if (protocol === 12) table = {...v12Table, ...modernExtras};
-  else if (protocol === 11) table = v11Table;
-  else if (protocol === 10) table = v10Table;
-  else table = legacyTable;
+  if (protocol >= 13) table = {...v13Table, ...modernExtras, ...tapDanceRange};
+  else if (protocol === 12) table = {...v12Table, ...modernExtras, ...tapDanceRange};
+  else if (protocol === 11) table = {...v11Table, ...tapDanceRange};
+  else if (protocol === 10) table = {...v10Table, ...tapDanceRange};
+  else table = {...legacyTable, ...tapDanceRange};
   cache.set(key, table);
   return table;
 };

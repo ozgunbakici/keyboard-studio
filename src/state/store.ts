@@ -6,6 +6,9 @@ import type {HostLayoutId} from '@/keycodes/host-layouts';
 import type {BoardShape} from '@/typing/fingers';
 import type {DebounceSettings, HeProfile, HeProfilesInfo, KeychronFeatures, NkroState, ReportRate, SnapClickEntry, WirelessLpm} from '@/keychron/protocol';
 import type {Macro} from '@/via/macro-bytes';
+import type {QmkSettings, UnlockProgress} from '@/vial/client';
+import type {VialDefinitionMeta} from '@/vial/definition';
+import type {DynamicCounts, MatrixKey, VialAltRepeatKey, VialCombo, VialFeatures, VialKeyOverride, VialTapDance} from '@/vial/protocol';
 
 export type SessionStatus = 'connecting' | 'needs-definition' | 'loading' | 'ready' | 'error' | 'disconnected';
 
@@ -27,7 +30,8 @@ export type SessionInfo = {
 export type KeyboardData = {
   definition: AnyDefinition;
   definitionVersion: DefinitionVersion;
-  definitionSource: DefinitionSource;
+  /** 'vial': read from the board itself (Vial firmware carries its own definition). */
+  definitionSource: DefinitionSource | 'vial';
   name: string;
   matrix: {rows: number; cols: number};
   layerCount: number;
@@ -48,6 +52,42 @@ export type KeyboardData = {
   matrixTesterSupported: boolean;
   /** Keychron extensions (0xA0–0xA9); only set on VID 0x3434 boards that answer the probe. */
   keychron?: KeychronData;
+  /** Vial extensions (0xFE commands); only set on boards that answer the Vial probe. */
+  vial?: VialData;
+};
+
+/**
+ * State of a Vial board (see src/vial/README.md). Keycodes use the board's
+ * numbering (QMK 0.19+ from Vial protocol 6). Entry lists are as long as the
+ * firmware's slot counts; an unused slot is all zeros.
+ */
+export type VialData = {
+  /** Vial protocol version (6 for current vial-qmk). */
+  protocol: number;
+  /** Keyboard UID, 16 hex digits. */
+  uid: string;
+  /** Byte 12 of the keyboard id reply: bit 0 = VialRGB. */
+  idFlags: number;
+  /** Size of the xz-compressed definition read from the board. */
+  definitionSize: number;
+  definitionMeta: VialDefinitionMeta;
+  /** Locked boards ignore macro writes, QK_BOOT and the switch matrix. */
+  unlocked: boolean;
+  /** The firmware is waiting for the unlock keys; it ignores VIA commands meanwhile. */
+  unlockInProgress: boolean;
+  /** Keys the user must hold to unlock (from the firmware). */
+  unlockKeys: MatrixKey[];
+  /** Progress while this app runs the unlock sequence. */
+  unlock?: UnlockProgress;
+  counts: DynamicCounts;
+  features: VialFeatures;
+  settings: QmkSettings;
+  tapDances: VialTapDance[];
+  combos: VialCombo[];
+  keyOverrides: VialKeyOverride[];
+  altRepeatKeys: VialAltRepeatKey[];
+  /** First read error (Turkish), if a part could not be read. */
+  error?: string;
 };
 
 /**

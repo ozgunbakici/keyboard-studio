@@ -30,8 +30,14 @@ import {KEYCHRON_VENDOR_ID} from '@/keychron/protocol';
 import {Command, Protocol, VIA_USAGE, VIA_USAGE_PAGE} from '@/via/constants';
 import {decodeMacros, encodeMacros, type Macro} from '@/via/macro-bytes';
 import {isViaInterface, ViaChannel, WebHidTransport, type HidTransport} from '@/via/transport';
+import {VialClient} from '@/vial/client';
+import {decodeVialDefinition} from '@/vial/definition';
+import {decodeVialMacros, encodeVialMacros} from '@/vial/macros';
+import {isVialDemoIds, keycodeProtocolFor} from '@/vial/protocol';
+import {VialViaApi} from '@/vial/via-api';
 import {loadCustomBackground} from './appearance';
 import {flushKeychronSaves, forgetKeychron, initKeychron} from './keychron';
+import {forgetVial, getVialClient, readVialData, registerVialClient} from './vial';
 import {createBackup, planRestore, type BackupFile, type ViaSaveFile} from './backup';
 import {freshCreatedAt, matchesCurrent, normalizeProfileName, profileNameError, profilesFor, replacedProfiles, sameProfileName} from './profiles';
 import {
@@ -172,7 +178,7 @@ const openWebHidDevice = async (device: HIDDevice, select = false) => {
 export const connectDemo = async () => {
   // Close the phone menu before the definition is parsed, which keeps the main thread busy.
   setState({navOpen: false});
-  const existing = Object.values(getState().sessions).find((s) => s.kind === 'virtual' && s.vendorId !== KEYCHRON_VENDOR_ID);
+  const existing = Object.values(getState().sessions).find((s) => s.kind === 'virtual' && s.vendorId !== KEYCHRON_VENDOR_ID && !isVialDemoIds(s.vendorId, s.productId));
   if (existing) {
     selectSession(existing.id);
     return;
@@ -199,6 +205,55 @@ export const connectKeychronDemo = async () => {
     select: true,
     definition: {definition, version: 'v3', source: 'demo'},
   });
+};
+
+/**
+ * Opens the virtual 40% Vial board. No definition is passed: like a real Vial
+ * board it serves its own (xz-compressed) vial.json.
+ */
+export const connectVialDemo = async () => {
+  setState({navOpen: false});
+  const existing = Object.values(getState().sessions).find((s) => s.kind === 'virtual' && isVialDemoIds(s.vendorId, s.productId));
+  if (existing) {
+    selectSession(existing.id);
+    return;
+  }
+  const [{createVialDemo}, {VirtualTransport}] = await Promise.all([import('@/emulator/vial-demo'), import('@/emulator/virtual-keyboard')]);
+  // The demo has no physical keys, so its firmware "holds" the unlock keys itself (10 polls ≈ 2 s).
+  const {keyboard, firmware} = createVialDemo({unlockCounterMax: 10, autoHoldUnlockKeys: true});
+  if (new URLSearchParams(location.search).has('e2e')) Object.assign(window, {__vialFirmware: firmware});
+  await openTransport(new VirtualTransport(keyboard, 1), {select: true});
+};
+
+/** Definition as loaded; Vial boards add the 'vial' source. */
+type LoadedDefinition = Omit<FoundDefinition, 'source'> & {source: KeyboardData['definitionSource']};
+
+/**
+ * Probes for Vial and, on a Vial board, reads its own definition. Returns null
+ * for other boards. Throws only when the board cannot be used as it is.
+ */
+const setUpVial = async (id: string, transport: HidTransport, channel: ViaChannel): Promise<{client: VialClient; definition: LoadedDefinition | null} | null> => {
+  const client = await VialClient.probe(channel).catch(() => null);
+  if (!client) return null;
+  const status = await client.getUnlockStatus();
+  if (status.inProgress) {
+    // The firmware answers nothing but unlock commands until it is replugged or unlocked.
+    throw new Error('Klavyede yarım kalmış bir Vial kilit açma işlemi var. Klavyeyi çıkarıp yeniden tak.');
+  }
+  updateSession(id, {progress: 'Vial tanımı okunuyor'});
+  try {
+    const bytes = await client.readDefinition((done, total) => updateSession(id, {progress: `Vial tanımı okunuyor (${done}/${total})`}));
+    const board = {vendorId: transport.vendorId, productId: transport.productId, productName: transport.productName};
+    const {definition, version, meta} = await decodeVialDefinition(bytes, board);
+    registerVialClient(id, client, {definitionSize: bytes.length, definitionMeta: meta});
+    return {client, definition: {definition, version, source: 'vial'}};
+  } catch (error) {
+    // Fall back to the definition bundle (or a user file) below.
+    console.warn('Vial tanımı okunamadı:', error);
+    toast(`Vial tanımı klavyeden okunamadı: ${errorText(error)}`, 'error', 8000);
+    registerVialClient(id, client, {definitionSize: 0, definitionMeta: {}});
+    return {client, definition: null};
+  }
 };
 
 const openTransport = async (transport: HidTransport, options: {select?: boolean; definition?: FoundDefinition} = {}) => {
@@ -233,7 +288,19 @@ const openTransport = async (transport: HidTransport, options: {select?: boolean
     controllers.set(id, {transport, channel, api, codec: KeycodeCodec.forProtocol(protocol), unsubscribe});
     updateSession(id, {protocol, keycodesVersion, progress: 'Tanım aranıyor'});
 
-    const found = options.definition ?? (await findDefinition(info.vendorProductId, protocol >= Protocol.V3Definitions ? 'v3' : 'v2'));
+    // Vial boards carry their own definition and need Vial's encoder, lock and keycode rules.
+    const vial = options.definition ? null : await setUpVial(id, transport, channel);
+    if (vial) {
+      controllers.set(id, {
+        transport,
+        channel,
+        api: new VialViaApi(channel, vial.client),
+        codec: KeycodeCodec.forProtocol(keycodeProtocolFor(vial.client.protocol, protocol)),
+        unsubscribe,
+      });
+    }
+
+    const found = options.definition ?? vial?.definition ?? (await findDefinition(info.vendorProductId, protocol >= Protocol.V3Definitions ? 'v3' : 'v2'));
     if (!found) {
       updateSession(id, {status: 'needs-definition', progress: undefined});
       return;
@@ -245,7 +312,7 @@ const openTransport = async (transport: HidTransport, options: {select?: boolean
 };
 
 /** Reads everything VIA can configure from the keyboard. */
-const loadKeyboard = async (id: string, found: FoundDefinition) => {
+const loadKeyboard = async (id: string, found: LoadedDefinition) => {
   const controller = controllers.get(id);
   const session = getState().sessions[id];
   if (!controller || !session) return;
@@ -319,6 +386,10 @@ const loadKeyboard = async (id: string, found: FoundDefinition) => {
     const nameCommand = dynamicNameCommand(definition);
     if (nameCommand) dynamicNameIndex = (await api.getCustomValue(nameCommand).catch(() => [0]))[0];
 
+    const vialClient = getVialClient(id);
+    if (vialClient) updateSession(id, {progress: 'Vial ayarları okunuyor'});
+    const vial = vialClient ? await readVialData(id, vialClient) : undefined;
+
     const data: KeyboardData = {
       definition,
       definitionVersion: found.version,
@@ -333,10 +404,12 @@ const loadKeyboard = async (id: string, found: FoundDefinition) => {
       macroCount,
       macroBufferSize,
       macroBytes,
-      macros: macroCount ? decodeMacros(macroBytes, macroCount, protocol) : [],
+      macros: !macroCount ? [] : vialClient ? decodeVialMacros(macroBytes, macroCount, vialClient.protocol) : decodeMacros(macroBytes, macroCount, protocol),
       menus,
       menuValues,
-      matrixTesterSupported: true,
+      // Vial (protocol 3+) hides the switch matrix until the board is unlocked.
+      matrixTesterSupported: vial ? vial.protocol < 3 || vial.unlocked : true,
+      vial,
     };
     setState((s) => ({data: {...s.data, [id]: data}}));
     updateSession(id, {status: 'ready', progress: undefined, firmwareVersion});
@@ -406,6 +479,7 @@ export const closeSession = async (id: string, unplugged = false) => {
   // A profile change still waiting to be saved is written before a manual disconnect.
   if (!unplugged) await flushKeychronSaves(id).catch(() => undefined);
   forgetKeychron(id);
+  forgetVial(id);
   controllers.delete(id);
   controller?.unsubscribe();
   await controller?.channel.close().catch(() => undefined);
@@ -686,7 +760,8 @@ export const writeMacrosFor = async (id: string | null, macros: Macro[]) => {
   while (padded.length < ready.data.macroCount) padded.push([]);
   let bytes: number[];
   try {
-    bytes = encodeMacros(padded, protocol);
+    const vialClient = getVialClient(id);
+    bytes = vialClient ? encodeVialMacros(padded, vialClient.protocol) : encodeMacros(padded, protocol);
   } catch (error) {
     toast(errorText(error), 'error');
     return false;

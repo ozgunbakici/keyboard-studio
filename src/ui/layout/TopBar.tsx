@@ -18,7 +18,7 @@ const paneTitles = {
   magnetic: 'Manyetik klavye',
 } as const;
 
-const sourceText = {user: 'senin yüklediğin tanım', bundle: 'VIA tanım paketi', demo: 'demo tanımı'} as const;
+const sourceText = {user: 'senin yüklediğin tanım', bundle: 'VIA tanım paketi', demo: 'demo tanımı', vial: 'Vial (klavyeden)'} as const;
 
 export const TopBar = () => {
   const session = useSelectedSession();

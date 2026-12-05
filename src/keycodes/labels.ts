@@ -79,6 +79,8 @@ export const keyLabel = (value: number, ctx: LabelContext): KeyLabel => {
     case 'basic':
       return {...basicLabel(decoded.name, ctx), code};
     case 'named': {
+      const tapDance = /^TD\((\d+)\)$/.exec(decoded.name);
+      if (tapDance) return {main: `TD ${tapDance[1]}`, tone: 'macro', title: `Tap dance ${tapDance[1]}: dokunma, basılı tutma ve çift dokunmaya ayrı tuşlar`, code};
       const entry = catalogIndex.get(decoded.name);
       return {
         main: entry?.label ?? decoded.name.replace(/^(KC_|QK_)/, ''),

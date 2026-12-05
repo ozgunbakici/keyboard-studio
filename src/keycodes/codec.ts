@@ -174,6 +174,7 @@ export class KeycodeCodec {
       if (this.inRange(value, rangeName)) return {kind: 'layer', fn, layer: value - this.table[rangeName]};
     }
     if (this.inRange(value, '_QK_MACRO')) return {kind: 'macro', index: value - this.table._QK_MACRO};
+    if (this.inRange(value, '_QK_TAP_DANCE')) return {kind: 'named', name: `TD(${value - this.table._QK_TAP_DANCE})`};
     if (this.inRange(value, '_QK_KB')) return {kind: 'custom', index: value - this.table._QK_KB};
     if (this.inRange(value, '_QK_MODS')) return {kind: 'mods', mods: (value >> 8) & 0x1f, key: value & 0xff};
     if (this.inRange(value, '_QK_MOD_TAP')) {
@@ -249,6 +250,12 @@ export class KeycodeCodec {
     }
 
     switch (fn) {
+      case 'TD': {
+        const range = this.range('_QK_TAP_DANCE');
+        const index = parseIndex(args[0]);
+        if (!range || index === null || args.length !== 1 || range[0] + index > range[1]) return null;
+        return range[0] + index;
+      }
       case 'MACRO':
       case 'M':
       case 'CUSTOM':
