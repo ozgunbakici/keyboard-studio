@@ -11,6 +11,8 @@ WT60-H1’in standart QMK firmware’inde fare tuşları (Mouse keys) kapalıdı
 | [`wilba_tech_wt60_h1_via_mousekey.hex`](../public/firmware/wilba_tech_wt60_h1_via_mousekey.hex) | Fare tuşları açık | `3dea77ee5a8b6c252b86fb37b03946cf7824db7b1df936a0fba3e86a9538cad9` |
 | [`wilba_tech_wt60_h1_via_stock.hex`](../public/firmware/wilba_tech_wt60_h1_via_stock.hex) | Aynı kaynak, fare tuşları kapalı (geri dönmek için) | `4ab3486dd3300dfbbda7a80544e632b90c13a20ecac00a866c3f8e294cd69244` |
 
+| [`wilba_tech_wt60_h1_via_osdetect.hex`](../public/firmware/wilba_tech_wt60_h1_via_osdetect.hex) | Fare tuşları açık, Mac’te Alt/Cmd otomatik değişir | `30875691083077347f94bdc8b684a0aa4f1231bc852538db4a0a027213e85768` |
+
 Dosyalar siteden de indirilebilir: `https://ozgunbakici.github.io/keyboard-studio/firmware/wilba_tech_wt60_h1_via_mousekey.hex`
 
 ## Yüklemeden önce
@@ -51,6 +53,7 @@ Bir şey ters giderse: yükleyici (bootloader) ayrı bir bölümdedir, firmware 
 
 - QMK: [`qmk/qmk_firmware`](https://github.com/qmk/qmk_firmware) `f5db9621` (2026-10-29), klavye `wilba_tech/wt60_h1`.
 - VIA tuş haritası: [`the-via/qmk_userspace_via`](https://github.com/the-via/qmk_userspace_via) `3e440ab`, `keyboards/wilba_tech/wt60_h1/keymaps/via/keymap.c` (değiştirilmedi).
+- `_osdetect` için: [`wt60_h1_via_osdetect/`](wt60_h1_via_osdetect) (`keymap.c` VIA tuş haritası artı `process_detected_host_os_user`, `rules.mk`’de `OS_DETECTION_ENABLE = yes` ve `MOUSEKEY_ENABLE = yes`, `config.h`’de `VIA_FIRMWARE_VERSION 0x4B530002`).
 - Değişiklikler [`wt60_h1_via/`](wt60_h1_via) klasöründe: `rules.mk`’de `MOUSEKEY_ENABLE = yes`, `config.h`’de `VIA_FIRMWARE_VERSION 0x4B530001`.
 
 ```sh
@@ -58,6 +61,23 @@ Bir şey ters giderse: yükleyici (bootloader) ayrı bir bölümdedir, firmware 
 cp -r <qmk_userspace_via>/keyboards/wilba_tech/wt60_h1/keymaps/via keyboards/wilba_tech/wt60_h1/keymaps/
 cp firmware/wt60_h1_via/rules.mk firmware/wt60_h1_via/config.h keyboards/wilba_tech/wt60_h1/keymaps/via/
 make wilba_tech/wt60_h1:via
+
+# Alt/Cmd otomatik sürüm
+mkdir keyboards/wilba_tech/wt60_h1/keymaps/osdetect
+cp firmware/wt60_h1_via_osdetect/* keyboards/wilba_tech/wt60_h1/keymaps/osdetect/
+make wilba_tech/wt60_h1:osdetect
 ```
+
+Araç zinciri: `gcc-avr`, `avr-libc`, `binutils-avr` (Debian/Ubuntu) ve `qmk` CLI; yalnızca `lib/lufa` ve `lib/printf` alt modülleri gerekir.
+
+## Mac’te Alt/Cmd otomatik değişen sürüm (`_osdetect`)
+
+Aynı VIA firmware’i (fare tuşları açık) artı: klavye bir **Mac’e** (macOS ya da iOS) takılınca sol Alt ↔ sol Cmd (GUI) ve sağ Alt ↔ sağ Cmd yer değiştirir. Windows ve Linux’ta hiçbir şey değişmez. Tuş haritasındaki tuşlar (Alt, GUI) olduğu gibi kalır; değişim yalnızca bilgisayara giden tuş kodunda olur, yani aynı harita iki sistemde de doğru çalışır.
+
+- **Sürüm:** `0x4B530002` (Klavye Stüdyo bunu da “Klavye Stüdyo firmware’i, fare tuşları açık” diye tanır). **Boyut:** 20 306 / 28 672 bayt. USB kimliği aynı (6582:0024).
+- **Nasıl çalışır:** QMK’nın `OS_DETECTION_ENABLE` özelliği, ana bilgisayarın USB tanımlayıcı isteklerine bakarak işletim sistemini tahmin eder. Tahmin bittiğinde `keymap.c` içindeki `process_detected_host_os_user()` çağrılır ve `keymap_config.swap_lalt_lgui` / `swap_ralt_rgui` değerlerini Mac ise açar, değilse kapatır. Değer yalnızca RAM’de tutulur, EEPROM’a yazılmaz; klavye her takıldığında yeniden belirlenir.
+- **Sınırlar:** Tespit bir tahmindir. Takıldıktan bir an (yaklaşık yarım saniye, bazen birkaç saniye) sonra devreye girer; o ana kadar Windows düzeni geçerlidir. KVM anahtarları ve bazı USB hub’ları istek sırasını bozup yanlış ya da kararsız sonuç verebilir; tespit sonucu emin değilse (Linux ya da bilinmiyor) swap kapalı kalır. Elle Magic tuşlarıyla (ör. Alt/GUI swap) yapılan kalıcı ayar da bu çağrıyla oturum boyunca ezilir; elle swap kullanıyorsan bu sürümü yükleme.
+- **Geri dönmek için:** Firmware bölümünden `_mousekey` ya da `_stock` görüntüsünü yükle (aynı adımlar).
+- **Denenmedi:** Bu sürüm derlendi ve boyutu, USB kimliği ile sürüm bayrağı kontrol edildi; gerçek klavyede ve Mac’te denenmedi.
 
 QMK ve VIA tuş haritası GPL-2.0-or-later lisanslıdır; bu firmware de öyledir.

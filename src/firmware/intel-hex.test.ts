@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {FirmwareError, builtinFirmware, loadBuiltinFirmware, loadFirmwareFile, parseIntelHex} from './index';
+import osdetectHex from '../../public/firmware/wilba_tech_wt60_h1_via_osdetect.hex?raw';
 import mousekeyHex from '../../public/firmware/wilba_tech_wt60_h1_via_mousekey.hex?raw';
 import stockHex from '../../public/firmware/wilba_tech_wt60_h1_via_stock.hex?raw';
 
@@ -24,6 +25,7 @@ const expectCode = (fn: () => unknown, code: string) => {
 const hexFiles: Record<string, string> = {
   wilba_tech_wt60_h1_via_mousekey: mousekeyHex,
   wilba_tech_wt60_h1_via_stock: stockHex,
+  wilba_tech_wt60_h1_via_osdetect: osdetectHex,
 };
 const fileBytes = (file: string) => new TextEncoder().encode(hexFiles[file.replace(/\.hex$/, '')]);
 
@@ -95,11 +97,17 @@ describe('firmware loading', () => {
   });
 
   it('lists the bundled firmware for the WT60-H1', () => {
-    expect(builtinFirmware.map((f) => f.id)).toEqual(['wt60-h1-mousekey', 'wt60-h1-stock']);
+    expect(builtinFirmware.map((f) => f.id)).toEqual(['wt60-h1-mousekey', 'wt60-h1-stock', 'wt60-h1-osdetect']);
     for (const fw of builtinFirmware) {
       expect(fw.vendorProductId).toBe(0x6582 * 65536 + 0x0024);
       expect(fw.keyboard).toBe('wilba.tech WT60-H1');
     }
+  });
+
+  it('parses the OS-detection image (20306 bytes, 6582:0024 descriptor)', () => {
+    const image = parseIntelHex(osdetectHex);
+    expect(image.size).toBe(20306);
+    expect(image.size).toBeLessThanOrEqual(28672);
   });
 
   it('downloads a builtin firmware and verifies its SHA-256', async () => {

@@ -13,7 +13,7 @@ export type FirmwareImage = {
 };
 
 export type BuiltinFirmware = {
-  id: 'wt60-h1-mousekey' | 'wt60-h1-stock';
+  id: 'wt60-h1-mousekey' | 'wt60-h1-stock' | 'wt60-h1-osdetect';
   title: string;
   description: string;
   /** File name under public/firmware. */
@@ -45,6 +45,17 @@ export const builtinFirmware: BuiltinFirmware[] = [
     sha256: '4ab3486dd3300dfbbda7a80544e632b90c13a20ecac00a866c3f8e294cd69244',
     keyboard: 'wilba.tech WT60-H1',
     vendorProductId: vendorProductId(0x6582, 0x0024),
+  },
+  {
+    id: 'wt60-h1-osdetect',
+    title: 'WT60-H1 VIA, Mac’te Alt/Cmd otomatik değişir (fare tuşlarıyla)',
+    description:
+      'Fare tuşları açık VIA firmware’i. Klavye bir Mac’e takılınca sol/sağ Alt ile sol/sağ Cmd (GUI) yer değiştirir; Windows ve Linux’ta hiçbir şey değişmez. Ayar kalıcı değildir, her takışta yeniden belirlenir.',
+    file: 'wilba_tech_wt60_h1_via_osdetect.hex',
+    sha256: '30875691083077347f94bdc8b684a0aa4f1231bc852538db4a0a027213e85768',
+    keyboard: 'wilba.tech WT60-H1',
+    vendorProductId: vendorProductId(0x6582, 0x0024),
+    viaFirmwareVersion: 0x4b530002,
   },
 ];
 

@@ -13,6 +13,8 @@ describe('mouse key support', () => {
 
   it('trusts Klavye Stüdyo builds, which turn mouse keys on', () => {
     expect(isStudioFirmware(0x4b530001)).toBe(true);
+    expect(isStudioFirmware(0x4b530002)).toBe(true);
+    expect(mouseKeysOff(wt60h1, 0x4b530002)).toBeNull();
     expect(isStudioFirmware(0x00000001)).toBe(false);
     expect(mouseKeysOff(wt60h1, 0x4b530001)).toBeNull();
     expect(mouseKeyFirmware[wt60h1]).toMatch(/\.hex$/);

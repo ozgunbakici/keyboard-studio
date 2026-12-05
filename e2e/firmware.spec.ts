@@ -11,6 +11,7 @@ test('opens from the sidebar and lists the built-in firmware', async ({page}) =>
   await openPane(page);
   await expect(page.getByRole('radio', {name: /fare tuşları açık/})).toBeVisible();
   await expect(page.getByRole('radio', {name: /WT60-H1 VIA, standart/})).toBeVisible();
+  await expect(page.getByRole('radio', {name: /Mac’te Alt\/Cmd otomatik/})).toBeVisible();
   await expect(page.getByRole('button', {name: 'Yükleyiciye bağlan'})).toBeEnabled();
 });
 
@@ -63,6 +64,21 @@ test('flashes the built-in firmware to the bootloader and verifies it', async ({
   expect(state.writes).toBeGreaterThan(0);
   // Same bytes as the first record of the hex file (the AVR vector table), not erased flash.
   expect(state.start.slice(0, 8)).toEqual([0xa2, 0xc2, 0x00, 0x00, 0xd8, 0xc2, 0x00, 0x00]);
+});
+
+test('flashes the OS-detection firmware and verifies it', async ({page}) => {
+  await page.addInitScript(installFakeUsb, {delayMs: 1});
+  await openPane(page);
+  await page.getByRole('radio', {name: /Mac’te Alt\/Cmd otomatik/}).click();
+  await page.getByRole('button', {name: 'Yükleyiciye bağlan'}).click();
+  await expect(page.getByText(/yükleyici sürümü 0x/)).toBeVisible();
+  await page.getByRole('button', {name: 'Firmware’i yükle'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Firmware’i yükle'}).click();
+  await expect(page.getByText('Yüklendi; klavye yeniden başlıyor.')).toBeVisible({timeout: 20_000});
+  const state = await fakeDfu(page);
+  expect(state.erases).toBe(1);
+  expect(state.started).toBe(true);
+  expect(state.start.slice(0, 4)).toEqual([0xa2, 0xc2, 0x00, 0x00]);
 });
 
 test('refuses a chip that is not an ATmega32u4 without erasing it', async ({page}) => {
