@@ -14,6 +14,7 @@ import {Button, EmptyState, cx} from '@/ui/components/ui';
 import {KeyboardView} from '@/ui/keyboard/KeyboardView';
 import {LineChart} from './LineChart';
 import {TrainerKeyboard} from './TrainerKeyboard';
+import {WeekCard} from './WeekCard';
 
 const kinds: {id: TypingKind; label: string}[] = [
   {id: 'test', label: 'Testler'},
@@ -121,6 +122,8 @@ export const StatsView = ({onPractice}: {onPractice: () => void}) => {
           <Tile label="Toplam antrenman" value={minutes(s.totalMs)} />
           <Tile label="Ders yıldızları" value={`${stars} / ${lessons.length * 3}`} />
         </div>
+
+        <WeekCard />
 
         <section className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4">
           <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Gösterilen çalışmalar">

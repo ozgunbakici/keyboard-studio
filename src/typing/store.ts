@@ -47,6 +47,8 @@ export type TypingSettings = {
   /** Practice: a wrong key must be retyped (strict) or can be fixed with Backspace (free). */
   practiceMode: 'strict' | 'free';
   goalWpm: number;
+  /** Daily practice target in minutes. */
+  dailyGoalMinutes: number;
   showKeyboard: boolean;
   testSeconds: number;
   testLanguage: Language;
@@ -80,6 +82,7 @@ export const defaultTypingSettings: TypingSettings = {
   turkishChars: false,
   practiceMode: 'free',
   goalWpm: 30,
+  dailyGoalMinutes: 10,
   showKeyboard: true,
   testSeconds: 60,
   testLanguage: 'tr',

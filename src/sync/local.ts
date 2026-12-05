@@ -25,6 +25,7 @@ const typingPrefs = [
   'turkishChars',
   'practiceMode',
   'goalWpm',
+  'dailyGoalMinutes',
   'showKeyboard',
   'testSeconds',
   'testLanguage',
