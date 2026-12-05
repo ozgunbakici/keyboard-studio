@@ -13,9 +13,10 @@ Türkçe kullanım için tasarlandı: tuş etiketleri bilgisayardaki düzene gö
 - **Tüm katmanlar ve yazdırma:** Araç çubuğundaki “Tek katman | Tümü” seçimi bütün katmanları kart olarak gösterir, karta tıklayınca o katman açılır. “Yazdır” A4 yatay, beyaz zemine siyah bir katman sayfası basar (sayfaya iki katman; tamamen geçirgen katmanlar basılmaz, başlıkta adı geçer).
 - **Profiller:** Klavyenin o anki düzeni (tuş haritası, knob, makrolar, dizilim, ışık) adla kaydedilir (ör. Python, Java, Oyun) ve araç çubuğundaki Profil menüsünden onayla geçilir. Klavye etkin profilden ayrılınca “değişti” işareti çıkar; tek tıkla profil güncellenir. Kayıtlı olmayan bir hâlden geçerken önce otomatik yedek alınır. Profiller Yedekler bölümünde ayrı listelenir (uygula, yeniden adlandır, indir, sil; elle alınan bir yedekten “Profil yap”). Bulut eşitlemesiyle diğer cihazlara da gider.
 - **Tuş seçici:** “Temel” sekmesi tam boy bir klavye (ayarlardaki ANSI/ISO dizilimiyle; klavyede olmayan F13–F24 gibi tuşlar altında), Türkçe kategoriler ve arama, “tuşa basarak seç”, bilgisayarın düzenine göre **Semboller** (Türkçe Q’da `@ { } [ ] | < >` gibi AltGr karakterleri tek tuşa atanabilir; ANSI klavyedeki eksik `< >` sorunu böyle çözülür), gelişmiş tuşlar (kısayol, dokun/tut mod-tap ve layer-tap, tek seferlik değiştirici, katman+değiştirici, serbest ifade).
-- **Makrolar:** Metin modu (Türkçe karakterler otomatik çevrilir) ve adım modu (kısayol, tuş, bekleme, basılı tut/bırak); hafıza ölçer; ekranda ne yazılacağının önizlemesi; deneme alanı.
+- **Makrolar:** Metin modu (Türkçe karakterler otomatik çevrilir) ve adım modu (kısayol, tuş, bekleme, basılı tut/bırak); hafıza ölçer; ekranda ne yazılacağının önizlemesi; deneme alanı. **Makro kaydı:** adım modunda “Kaydı başlat” ile tuşlara basılır, vuruşlar adımlara dönüşür (Ctrl+C gibi kısayollar tek satır), istenirse beklemeler de kaydedilir; Esc de kaydedilebilir, kayıt “Durdur” ile biter.
 - **Işık ve ayarlar:** VIA menüleri (parlaklık, efekt, hız, renk, açma/kapama, açılır liste, koşullu alanlar).
 - **Tuş testi:** Matris okuması (firmware izin veriyorsa) veya bilgisayar tuş olaylarıyla.
+- **Chatter testi:** Tuş testindeki açılır panel, tek basışı iki kez yazan (yıpranmış/kirli) switch’leri bulur: ayarlanabilir eşik (10–150 ms, varsayılan 50), “Şüpheli tuşlar” listesi (basış, chatter sayısı, en kısa aralık) ve klavye çiziminde kırmızı işaret. Bilgisayarın gördüğü tuş olaylarını kullanır.
 - **Yedekler:** Bağlanınca otomatik yedek, elle yedek, geri yükleme, VIA `.layout.json` içe/dışa aktarma.
 - **Demo klavye:** Donanım olmadan her özelliği deneyen sanal VIA klavyesi.
 
@@ -44,6 +45,7 @@ Hız, doğruluk ve 10 parmak için; US düzeninde (Windows ve Mac) yazmaya göre
 - **Müzik ne zaman çalar:** Son 5 saniyedeki hız ölçülür. Hız eşiğin (varsayılan 50 WPM, 20–120 arası) üstünde yaklaşık 1,5 saniye kalınca müzik yavaşça açılır; altına düşünce birkaç saniye sonra kısılır ya da durur (“Kısılsın” / “Dursun”), hızlanınca kaldığı yerden sürer. İki metin arasında 20 saniyelik pay vardır; sonraki derse geçerken müzik kesilmez. Kalınan parça ve saniye hatırlanır, uzun bir albüm sonraki ziyarette kaldığı yerden devam eder; “Karışık çal” seçeneği vardır. iPhone ve iPad’de sayfa ses düzeyini kısamadığı için “Kısılsın” çalışmaz, “Dursun” çalışır. Ses paketi ve eşik gibi ayarlar cihazlar arası eşitlenir; ses ve müzik dosyaları eşitlenmez.
 - **Hız testi:** 15 / 30 / 60 / 120 saniye, Türkçe veya İngilizce, isteğe bağlı noktalama ve rakam. Sonuçta saniye saniye hız grafiği.
 - **İstatistik:** Son testlerin ortalaması ve gidişatı, hız ve doğruluk grafikleri, bağlı klavyenin kendi dizilimi üzerinde hata ısı haritası, en çok zorlandığın tuşlar ve onlara özel alıştırma.
+- **Günlük hedef ve seri:** Üst çubukta “Bugün 6/10 dk” halkası ve seri sayısı (5–30 dk arası hedef). İstatistik’te “Bu hafta” kartı: süre, ortalama hız, doğruluk ve çalışılan gün, geçen haftayla karşılaştırmalı; 7 günlük çubuk grafik.
 
 ### Görünüm
 
@@ -89,6 +91,8 @@ npm test              # birim testleri (protokol, keycode, makro çevirisi…)
 npm run e2e           # demo klavyeyle uçtan uca testler (Playwright)
 ```
 
+Bölümler ayrı parçalar hâlinde yüklenir (ilk açılış ~90 KB + ortak kütüphaneler); yeni sürüm yayınlanınca açık sekme eksik parçayı fark edip sayfayı bir kez yeniler.
+
 Kod yapısı:
 
 | Klasör | İçerik |
@@ -113,6 +117,7 @@ Kod yapısı:
 - **Faz 3 – Yazı antrenmanı:** ✓ 10 parmak dersleri, Türkçe/İngilizce metinler, Python ve Java, hız testi, ısı haritası, istatistikler.
 - **Faz 4:** ✓ Cihazlar arası eşitleme (gizli GitHub deposu). Sırada: işletim sistemine göre katman, makro kaydı, klavye başına istatistik, custom firmware (OS algılama) denemeleri. Tuş başına RGB şimdilik rafta.
 - **Faz 5 – VIA ve Keychron Launcher’dan esinlenenler:** ✓ Atamadan sonra sonraki tuşa geçme anahtarı tuş haritası ekranında, tüm katmanlara tek bakış ve yazdırılabilir katman sayfası, adlı profiller. Tarayıcıdan firmware yükleme (WebUSB, Atmel DFU; ilk hedef WT60-H1). Sırada: STM32/RP2040 gibi başka yükleyiciler.
+- **Faz 6:** ✓ Chatter testi, makro kaydı, günlük hedef ve seri, daha hızlı açılış. Sırada: Keychron K2 HE ve V1 ayarları (debounce, Snap Click, basma noktası, Rapid Trigger), WT60-H1 için işletim sistemine göre otomatik katman.
 - **Sonra:**
   - **Vial desteği:** Kombolar, tap dance, key override ve QMK ayarları klavyeyi yeniden derlemeden ayarlanır. Klavyede Vial firmware’i gerekir.
   - **Keychron’a özel ayarlar:** Debounce, Snap Action (SOCD), kablosuz uyku süresi ve tuş başına RGB, elimizdeki iki Keychron klavye için. Keychron’un açık kaynak QMK çatalındaki komutlar incelenecek.

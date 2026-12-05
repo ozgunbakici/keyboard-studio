@@ -5,16 +5,18 @@ import {cx} from '@/ui/components/ui';
 const dayNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 const num = (v: number, digits = 0) => v.toLocaleString('tr-TR', {minimumFractionDigits: digits, maximumFractionDigits: digits});
 
+// Turkish puts the percent sign first: %95,0.
+const withUnit = (text: string, unit: string) => (unit === '%' ? `%${text}` : `${text}${unit}`);
+
 const Stat = ({label, value, diff, unit, digits = 0}: {label: string; value: number | null; diff: number | null; unit: string; digits?: number}) => {
   const rounded = diff === null ? 0 : Number(diff.toFixed(digits));
   return (
     <div className="flex flex-col gap-0.5" data-testid="week-stat">
       <span className="text-xs text-muted">{label}</span>
-      <span className="text-xl font-semibold tabular-nums">{value === null ? '–' : `${num(value, digits)}${unit}`}</span>
+      <span className="text-xl font-semibold tabular-nums">{value === null ? '–' : withUnit(num(value, digits), unit)}</span>
       {diff !== null && (
         <span className={cx('text-xs font-medium', rounded > 0 ? 'text-success' : rounded < 0 ? 'text-danger' : 'text-faint')}>
-          {rounded > 0 ? '▲' : rounded < 0 ? '▼' : '='} {num(Math.abs(rounded), digits)}
-          {unit} geçen haftaya göre
+          {rounded > 0 ? '▲' : rounded < 0 ? '▼' : '='} {withUnit(num(Math.abs(rounded), digits), unit)} geçen haftaya göre
         </span>
       )}
     </div>
