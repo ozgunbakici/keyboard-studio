@@ -1,16 +1,17 @@
 /**
  * Shared shape of the magnetic (Hall effect) keyboard drivers for boards that
- * do not speak VIA (Wraith / WitMod, Geonworks Venom / SharpKB). Everything at
+ * do not speak VIA (Wraith / WitMod, Geonworks Venom / SharpKB, Gateron /
+ * WAKE). Everything at
  * this interface is in millimetres; each driver converts to its board's raw
  * units using the resolution the board reports.
  */
 
-/** Platform behind a driver; a third one (Gateron "WAKE") is planned on the same interface. */
-export type HeVendor = 'wraith' | 'sharpkb' | (string & {});
+/** Platform behind a driver. */
+export type HeVendor = 'wraith' | 'sharpkb' | 'gateron' | (string & {});
 
 /** One switch on the board, in key units (1 = one 1u key), top-left origin. */
 export type HeLayoutKey = {
-  /** Opaque, driver-defined key id (Wraith: row * 22 + col, SharpKB: key_address − 1). */
+  /** Opaque, driver-defined key id (Wraith: row * 22 + col, SharpKB: key_address − 1, Gateron: the key's default HID usage). */
   id: number;
   /** Electrical matrix position, when the platform has one worth showing. */
   matrix?: {row: number; col: number};
@@ -48,6 +49,12 @@ export type HeInfo = {
   separateSensitivity: boolean;
   /** Continuous Rapid Trigger (resets only at the very top) is available. */
   continuousRapidTrigger: boolean;
+  /**
+   * The board has one continuous Rapid Trigger switch for all keys (Gateron):
+   * every key reports the same `rapidTrigger.continuous`, and changing it
+   * needs `setKeys('all', …)` (or every key in the list).
+   */
+  continuousRapidTriggerGlobal?: boolean;
   /**
    * Onboard profiles, or null when the board keeps a single configuration.
    * `switchable` false means the current index can be read but only the board switches it.
