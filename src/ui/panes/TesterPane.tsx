@@ -6,7 +6,8 @@ import {keyLabel} from '@/keycodes/labels';
 import {pressedFromMatrix} from '@/via/api';
 import {getController, readMatrix} from '@/state/actions';
 import {useSelectedData, useSelectedSession} from '@/state/store';
-import {Badge, Button} from '@/ui/components/ui';
+import {Badge, Button, Slider, Toggle} from '@/ui/components/ui';
+import {CHATTER_DEFAULT_MS, CHATTER_MAX_MS, CHATTER_MIN_MS, createChatterState, feedChatter, suspiciousKeys, type ChatterState} from '@/tester/chatter';
 import {useLabelContext} from '@/ui/hooks';
 import {KeyboardView} from '@/ui/keyboard/KeyboardView';
 import {VirtualTransport} from '@/emulator/virtual-keyboard';
@@ -23,6 +24,13 @@ export const TesterPane = () => {
   const [matrixSeen, setMatrixSeen] = useState(false);
   const [log, setLog] = useState<LogEntry[]>([]);
   const logId = useRef(0);
+  const [chatterOn, setChatterOn] = useState(false);
+  const [threshold, setThreshold] = useState(CHATTER_DEFAULT_MS);
+  const [chatter, setChatter] = useState<ChatterState>(createChatterState);
+  const chatterOnRef = useRef(false);
+  chatterOnRef.current = chatterOn;
+  // code -> matrix positions and a readable label, remembered as keys are pressed
+  const codeInfo = useRef(new Map<string, {positions: string[]; label: string}>());
 
   const keys = useMemo(() => (data ? visibleKeys(data.definition, data.layoutOptions) : []), [data]);
   const cols = data?.matrix.cols ?? 1;
@@ -63,9 +71,15 @@ export const TesterPane = () => {
       if (value === null) return [];
       return keys.filter((k) => k.hasMatrix && data.keymap[0][k.row * cols + k.col] === value).map((k) => `${k.row},${k.col}`);
     };
+    const feed = (event: KeyboardEvent, type: 'down' | 'up', positions: string[]) => {
+      if (!chatterOnRef.current) return;
+      if (!codeInfo.current.has(event.code)) codeInfo.current.set(event.code, {positions, label: event.key === ' ' ? 'Boşluk' : event.key.length === 1 ? event.key.toUpperCase() : event.key});
+      setChatter((c) => feedChatter(c, {id: event.code, type, time: event.timeStamp, repeat: event.repeat}));
+    };
     const down = (event: KeyboardEvent) => {
       event.preventDefault();
       const positions = positionsFor(event.code);
+      feed(event, 'down', positions);
       setEventPressed((p) => new Set([...p, ...positions]));
       if (positions.length) setTested((t) => new Set([...t, ...positions]));
       if (!event.repeat) {
@@ -75,6 +89,7 @@ export const TesterPane = () => {
     const up = (event: KeyboardEvent) => {
       event.preventDefault();
       const positions = positionsFor(event.code);
+      feed(event, 'up', positions);
       setEventPressed((p) => new Set([...p].filter((x) => !positions.includes(x))));
     };
     const blur = () => setEventPressed(new Set());
@@ -93,6 +108,10 @@ export const TesterPane = () => {
   const testable = keys.filter((k) => k.hasMatrix);
   const doneCount = testable.filter((k) => tested.has(`${k.row},${k.col}`)).length;
   const labelFor = (key: RenderKey) => (key.hasMatrix ? keyLabel(data.keymap[0][key.row * cols + key.col] ?? 0, ctx) : undefined);
+
+  const suspects = chatterOn ? suspiciousKeys(chatter, threshold) : [];
+  const heat = new Map<string, number>();
+  for (const suspect of suspects) for (const position of codeInfo.current.get(suspect.id)?.positions ?? []) heat.set(position, 1);
 
   // The virtual keyboard can be "pressed" with the mouse.
   const virtual = getController(session.id)?.transport;
@@ -115,12 +134,52 @@ export const TesterPane = () => {
         <Button size="sm" variant="ghost" icon={<RotateCcw size={14} />} className="ml-auto" onClick={() => {
           setTested(new Set());
           setLog([]);
+          setChatter(createChatterState());
         }}>
           Sıfırla
         </Button>
       </div>
       <div className="mx-auto w-full max-w-[1180px]">
-        <KeyboardView keys={keys} labelFor={labelFor} pressed={pressed} tested={tested} onSelect={onSelect} className="w-full select-none" />
+        <KeyboardView keys={keys} labelFor={labelFor} pressed={pressed} tested={tested} heat={chatterOn ? heat : undefined} onSelect={onSelect} className="w-full select-none" />
+      </div>
+      <div className="rounded-xl border border-border bg-surface p-4 text-sm text-muted" data-testid="chatter-panel">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="font-semibold text-fg">Chatter testi</p>
+          <Toggle checked={chatterOn} onChange={setChatterOn} label="Chatter testi" />
+          {chatterOn && (
+            <Button size="sm" variant="ghost" icon={<RotateCcw size={14} />} className="ml-auto" onClick={() => setChatter(createChatterState())}>
+              Chatter sayaçlarını sıfırla
+            </Button>
+          )}
+        </div>
+        <p className="mt-2">
+          Chatter, yıpranmış veya kirlenmiş bir anahtarın tek basışı iki ya da daha fazla basış olarak algılamasıdır (bas, bırak, birkaç milisaniye içinde yine bas).
+          Şüpheli tuşa normal hızında yaklaşık 20 kez bas; gerçek çift basışlar genelde 80 ms'den uzun aralıklıdır, bu yüzden eşiğin altındaki aralıklar şüpheli sayılır.
+          Bu test yalnızca bilgisayarın gördüğü tuş olaylarını kullanır; matris okuması (yaklaşık 25 ms aralıkla) chatter için fazla yavaştır.
+        </p>
+        {chatterOn && (
+          <div className="mt-3 space-y-3">
+            <div className="flex items-center gap-3">
+              <span className="shrink-0">Eşik</span>
+              <Slider value={threshold} min={CHATTER_MIN_MS} max={CHATTER_MAX_MS} onChange={setThreshold} label="Chatter eşiği (ms)" unit=" ms" />
+            </div>
+            <p className="text-[12px] font-semibold tracking-wide text-faint uppercase">Şüpheli tuşlar</p>
+            {suspects.length === 0 ? (
+              <p className="text-faint">Şimdilik şüpheli tuş yok. Tuşlara bas…</p>
+            ) : (
+              <ul className="space-y-1" data-testid="chatter-list">
+                {suspects.map((s) => (
+                  <li key={s.id} data-testid="chatter-item" className="flex flex-wrap items-center gap-x-3 rounded-md bg-danger-soft px-2 py-1 text-danger">
+                    <span className="w-24 truncate font-mono font-semibold">{codeInfo.current.get(s.id)?.label ?? s.id}</span>
+                    <span>{s.presses} basış</span>
+                    <span>{s.chatters} chatter</span>
+                    <span className="ml-auto">en kısa {s.shortestGap === null ? '-' : Math.round(s.shortestGap)} ms</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">
