@@ -188,6 +188,8 @@ export const MacrosPane = () => {
               </div>
             )}
 
+            {over && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">Makro hafızası aşıldı ({used} / {data.macroBufferSize} bayt). Adımları azalt; aksi halde kaydedilemez.</p>}
+
             {current?.unsupported.length ? (
               <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
                 {host.label} düzeninde yazılamayan karakterler: {current.unsupported.join(' ')}

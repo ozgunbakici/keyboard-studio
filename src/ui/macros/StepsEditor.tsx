@@ -4,6 +4,7 @@ import type {MacroStep} from '@/macros/steps';
 import {Button, IconButton, Select, cx} from '@/ui/components/ui';
 import {useLabelContext} from '@/ui/hooks';
 import {supportsDelays} from '@/via/macro-bytes';
+import {Recorder} from '@/ui/macros/Recorder';
 
 const basicKeyOptions = staticGroups.basic.sections
   .flatMap((s) => s.keys)
@@ -140,6 +141,7 @@ export const StepsEditor = ({steps, setSteps, protocol, isMac}: {steps: MacroSte
           }}
         />
       ))}
+      <Recorder canDelay={supportsDelays(protocol)} onDone={(recorded, mode) => setSteps(mode === 'append' ? [...steps, ...recorded] : recorded)} />
       <div className="flex flex-wrap gap-2 pt-1">
         <Button size="sm" icon={<Plus size={14} />} onClick={() => addStep({kind: 'text', text: ''})}>
           Metin
