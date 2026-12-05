@@ -14,6 +14,7 @@ const FirmwarePane = lazy(() => import('@/ui/panes/FirmwarePane').then((m) => ({
 const KeychronPane = lazy(() => import('@/ui/panes/KeychronPane').then((m) => ({default: m.KeychronPane})));
 const LibraryPane = lazy(() => import('@/ui/panes/LibraryPane').then((m) => ({default: m.LibraryPane})));
 const LightingPane = lazy(() => import('@/ui/panes/LightingPane').then((m) => ({default: m.LightingPane})));
+const MagneticPane = lazy(() => import('@/ui/panes/MagneticPane').then((m) => ({default: m.MagneticPane})));
 const MacrosPane = lazy(() => import('@/ui/panes/MacrosPane').then((m) => ({default: m.MacrosPane})));
 const SettingsPane = lazy(() => import('@/ui/panes/SettingsPane').then((m) => ({default: m.SettingsPane})));
 const TesterPane = lazy(() => import('@/ui/panes/TesterPane').then((m) => ({default: m.TesterPane})));
@@ -50,6 +51,7 @@ const Content = () => {
   if (pane === 'definitions') return <DefinitionsPane />;
   if (pane === 'firmware') return <FirmwarePane />;
   if (pane === 'settings') return <SettingsPane />;
+  if (pane === 'magnetic') return <MagneticPane />;
   if (!session) return <WelcomeScreen />;
   if (session.status !== 'ready') return <SessionStateScreen session={session} />;
   const Pane = keyboardPanes[pane];

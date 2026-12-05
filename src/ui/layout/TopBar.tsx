@@ -15,6 +15,7 @@ const paneTitles = {
   firmware: 'Firmware',
   settings: 'Ayarlar',
   keychron: 'Keychron',
+  magnetic: 'Manyetik klavye',
 } as const;
 
 const sourceText = {user: 'senin yüklediğin tanım', bundle: 'VIA tanım paketi', demo: 'demo tanımı'} as const;
